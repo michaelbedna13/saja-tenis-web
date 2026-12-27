@@ -22,4 +22,4 @@ Ukládají se do `localStorage` prohlížeče, takže jsou jen na jednom zaříz
 - `logic.js` losování, pořadí, statistiky (bez DOM)
 - `app.js` obrazovky a ovládání
 - `demo.js` ukázková data
-- `style.css` vzhled: zelená `#01503b`, antuka `#c75a19`, bílá (60/30/10)
+- `style.css` vzhled: bílá, zelená `#01503b`, antuka `#c75a19` (60/30/10)
