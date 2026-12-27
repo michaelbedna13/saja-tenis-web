@@ -13,6 +13,9 @@ window.demoData = function () {
       const low = Math.floor(Math.random() * 5);
       m.sets = [aWins ? [6, low] : [low, 6]];
     });
+    if (t.done && t.cats.length) {
+      t.matches.push(...Tenis.finals(t).map(({ cat, tie, ...m }) => ({ id: t.id + 'f' + cat, ...m, sets: [Math.random() < 0.7 ? [6, 4] : [5, 7]] })));
+    }
     return t;
   };
   return {

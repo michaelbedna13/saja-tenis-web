@@ -185,12 +185,43 @@
   function plan(t) {
     const size = sideSize(t);
     const sets = groups(t).filter((ids) => ids.length >= size * 2);
-    const played = t.matches.filter(isPlayed);
+    const played = t.matches.filter((m) => isPlayed(m) && !m.final);
     if (!sets.length) return played;
     const next = t.format === 'robin' && size === 1
       ? planRobin(sets, played, t.courts)
       : planCount(sets, played, t.courts, size, t.perPlayer);
-    return played.concat(next);
+    /* Finále platí, jen když se základní část nezměnila. */
+    const on = new Set(sets.flat());
+    const fin = next.length ? [] : t.matches.filter((m) => m.final && (isPlayed(m) || m.a.concat(m.b).every((id) => on.has(id))));
+    const done = played.concat(fin.filter(isPlayed));
+    return done.concat(next, place(fin.filter((m) => !isPlayed(m)), done, t.courts));
+  }
+
+  /* Finále se hrají po základní části, co kurt, to jedno. */
+  function place(list, before, courts) {
+    const from = before.reduce((n, m) => Math.max(n, m.slot + 1), 0);
+    return list.map((m, i) => ({ ...m, slot: from + Math.floor(i / courts), court: i % courts }));
+  }
+
+  /* Finále v každé kategorii: ve dvouhře první proti druhému, ve čtyřhře první se čtvrtým proti druhému s třetím.
+     Dva hráči už spolu hráli, ti finále nepotřebují. tie: o postupu rozhodlo jen pořadí v seznamu, skóre je stejné.
+     Nejsilnější kategorie jde na řadu poslední. */
+  function finals(t) {
+    const need = sideSize(t) * 2;
+    const cats = t.cats && t.cats.length ? t.cats : [null];
+    const group = t.matches.filter((m) => isPlayed(m) && !m.final);
+    const list = cats.slice().reverse().map((cat) => {
+      const on = standings({ ...t, matches: group }, cat).filter((r) => t.players.find((p) => p.id === r.id).active);
+      const top = on.slice(0, need);
+      if (on.length < Math.max(3, need) || top.some((r) => !r.played)) return null;
+      const id = top.map((r) => r.id);
+      const next = on[need];
+      return {
+        cat, final: true, sets: null, a: need === 2 ? [id[0]] : [id[0], id[3]], b: need === 2 ? [id[1]] : [id[1], id[2]],
+        tie: next && next.rank === top[need - 1].rank ? on.filter((r) => r.rank === next.rank).map((r) => r.id) : null,
+      };
+    }).filter(Boolean);
+    return place(list, group, t.courts);
   }
 
   /* Jedno kolo navíc na konec rozpisu. */
@@ -230,14 +261,21 @@
 
   const rate = (r) => (r.played ? (r.win + r.draw / 2) / r.played : 0);
 
-  /* Pořadí: body, rozdíl setů (jen když se hraje na víc setů), rozdíl gemů, získané gemy. Úplná shoda = stejné místo. */
+  /* Pořadí: body, rozdíl setů (jen když se hraje na víc setů), rozdíl gemů, získané gemy. Úplná shoda = stejné místo.
+     Čísla jsou ze základní části. Odehrané finále určí první místa, v "all" jsou součty i s ním. */
   function standings(t, cat) {
     const ids = t.players.filter((p) => !cat || p.cat === cat).map((p) => p.id);
-    const rows = tally(t.matches, ids);
+    const rows = tally(t.matches.filter((m) => !m.final), ids);
+    const all = tally(t.matches, ids);
     const score = (r) => [Math.sign(r.played), r.points, t.sets > 1 ? r.setsFor - r.setsAgainst : 0, r.gamesFor - r.gamesAgainst, r.gamesFor];
     const cmp = (x, y) => { const a = score(x), b = score(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
-    const list = ids.map((id) => ({ id, ...rows[id] })).sort(cmp);
-    list.forEach((r, i) => { r.rank = i && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1; });
+    const list = ids.map((id) => ({ id, ...rows[id], all: all[id] })).sort(cmp);
+    const f = t.matches.find((m) => m.final && isPlayed(m) && ids.includes(m.a[0]) && outcome(m));
+    const won = f ? (outcome(f) > 0 ? f.a : f.b) : [];
+    const lost = f ? (outcome(f) > 0 ? f.b : f.a) : [];
+    const stage = (r) => (won.includes(r.id) ? 0 : lost.includes(r.id) ? 1 : 2);
+    list.sort((x, y) => stage(x) - stage(y));
+    list.forEach((r, i) => { const p = list[i - 1]; r.rank = i && stage(p) === stage(r) && (stage(r) < 2 || cmp(p, r) === 0) ? p.rank : i + 1; });
     return list;
   }
 
@@ -269,7 +307,7 @@
     return out;
   }
 
-  const api = { plan, groups, extraRound, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
+  const api = { plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tenis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

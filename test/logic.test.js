@@ -170,3 +170,61 @@ test('nový turnaj z obou stran zůstane a hráči v něm nechybí', () => {
   const known = new Set(out.players.map((p) => p.id));
   out.tournaments.forEach((t) => t.players.forEach((p) => assert.ok(known.has(p.id))));
 });
+
+/* ---------- finále ---------- */
+const played = (n, o) => { const t = make(n, o); t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m, sets: [m.a[0] < m.b[0] ? [6, 1] : [1, 6]] })); return t; };
+
+test('finále: první proti druhému, vítěz je první, tabulka zůstane ze základní části', () => {
+  const t = played(5);
+  const [f] = L.finals(t);
+  assert.deepEqual([f.a, f.b], [['p0'], ['p1']]);
+  assert.ok(t.matches.every((m) => m.slot < f.slot));
+  t.matches.push({ ...f, id: 'f' });
+  assert.equal(L.standings(t)[0].id, 'p0');
+  t.matches[t.matches.length - 1].sets = [[3, 6]];
+  const s = L.standings(t);
+  assert.deepEqual(s.map((r) => [r.id, r.rank]), [['p1', 1], ['p0', 2], ['p2', 3], ['p3', 4], ['p4', 5]]);
+  assert.deepEqual([s[1].points, s[1].played, s[1].all.played, s[0].all.points], [8, 4, 5, 8]);
+});
+
+test('finále ve čtyřhře: 1. a 4. proti 2. a 3., vyhrávají oba', () => {
+  const t = played(8, { type: 'double', format: 'count', perPlayer: 4 });
+  const top = L.standings(t).slice(0, 4).map((r) => r.id);
+  const [f] = L.finals(t);
+  assert.deepEqual([f.a, f.b], [[top[0], top[3]], [top[1], top[2]]]);
+  t.matches.push({ ...f, id: 'f', sets: [[2, 6]] });
+  assert.deepEqual(L.standings(t).slice(0, 5).map((r) => r.rank), [1, 1, 3, 3, 5]);
+  assert.deepEqual(L.standings(t).slice(0, 2).map((r) => r.id).sort(), [top[1], top[2]].sort());
+});
+
+test('finále v kategoriích: na jednom kurtu po sobě, nejsilnější poslední, dva hráči ho nemají', () => {
+  const cat = [...Array(4).fill('hrac'), ...Array(3).fill('hraten'), ...Array(2).fill('kreten')];
+  const t = make(9, { cats: ['hrac', 'hraten', 'kreten'], courts: 1 });
+  t.players.forEach((p, i) => { p.cat = cat[i]; });
+  t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m, sets: [[6, 2]] }));
+  const f = L.finals(t);
+  assert.deepEqual(f.map((m) => m.cat), ['hraten', 'hrac']);
+  assert.equal(f[1].slot, f[0].slot + 1);
+  valid(t.matches.concat(f), 1);
+  assert.equal(L.standings(t, 'kreten')[0].rank, 1);
+});
+
+test('finále: shoda na postupu se ohlásí a bez odehraného zápasu nepostoupí nikdo', () => {
+  const t = make(3);
+  assert.deepEqual(L.finals(t), []);
+  t.matches = [['p0', 'p1'], ['p0', 'p2']].map(([a, b], i) => ({ id: 'm' + i, slot: i, court: 0, a: [a], b: [b], sets: [[6, 3]] }));
+  assert.deepEqual(L.finals(t)[0].tie, ['p1', 'p2']);
+});
+
+test('úprava turnaje: finále přežije změnu kurtů, ale ne nového hráče', () => {
+  const t = played(4);
+  t.matches.push({ ...L.finals(t)[0], id: 'f', court: 1 });
+  t.courts = 1;
+  const kept = L.plan(t).filter((m) => m.final);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].court, 0);
+  t.players.push({ id: 'novy', active: true });
+  assert.equal(L.plan(t).filter((m) => m.final).length, 0);
+  t.players.pop(); t.players[1].active = false;
+  assert.equal(L.plan(t).filter((m) => m.final).length, 0);
+});
