@@ -151,7 +151,8 @@ nav a[aria-current] { background: var(--green); color: var(--white); }
 .seg button:disabled { cursor: default; opacity: .6; }
 .tabs { display: flex; margin-top: 24px; }
 .slot { padding-bottom: clamp(26px, 2.6vw, 40px); display: grid; grid-template-columns: clamp(96px, 8.6vw, 132px) minmax(0, 1fr); gap: 10px 16px; }
-.slot time { font-size: clamp(32px, 3vw, 44px); line-height: 1; font-weight: 780; letter-spacing: -.04em; display: block; }
+.slot h3 { font-size: clamp(36px, 3.4vw, 50px); line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+.slot h3 span { font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
 .slot .when { padding-top: 26px; }
 .slot .now { display: inline-block; background: var(--clay); color: var(--white); font-weight: 700; font-size: 14px; margin-top: 8px; padding: 2px 11px; border-radius: 99px; }
 .courts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; }
@@ -336,7 +337,7 @@ details .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
   .sheet { display: table; table-layout: fixed; width: 100%; color: #000; border-collapse: collapse; }
   .sheet thead { display: table-header-group; }
   .sheet tr { break-inside: avoid; }
-  .ps-time { width: 19mm; }
+  .ps-time { width: 15mm; }
   .sheet th, .sheet td { border: .3mm solid #7d978d; padding: 0; height: auto; text-align: left; vertical-align: middle; white-space: normal; background: none; width: auto; }
   .sheet thead tr:first-child th { border: 0; padding-bottom: 4mm; }
   .sheet thead tr:last-child th { background: var(--green); color: #fff; font-size: 11pt; font-weight: 700; text-align: center; padding: 1.3mm 0; border-color: var(--green); }
@@ -344,7 +345,7 @@ details .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
   .ps-head b { font-size: 25pt; line-height: 1; font-weight: 850; letter-spacing: -.035em; }
   .ps-head span { font-size: 11pt; font-weight: 500; text-align: right; }
   .sheet tbody tr { height: var(--h); }
-  .sheet tbody th { font-size: 15pt; font-weight: 800; letter-spacing: -.03em; color: var(--green); text-align: center; }
+  .sheet tbody th { font-size: 19pt; font-weight: 800; letter-spacing: -.03em; color: var(--green); text-align: center; }
   .sheet tbody td { padding: .6mm 1.6mm; }
   .ps-cat { font-size: 7.5pt; line-height: 1; margin-bottom: .5mm; }
   .ps-cat .cat { gap: 1mm; }

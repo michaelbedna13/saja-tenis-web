@@ -5,7 +5,7 @@ window.demoData = function () {
   const players = names.map((name, i) => ({ id: 'u' + i, name }));
   const day = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const build = (o, ids, catOf, rounds) => {
-    const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, start: '09:00', minutes: 30, done: false, matches: [], cats: [], ...o, players: ids.map((i) => ({ id: 'u' + i, active: true, cat: catOf ? catOf(i) : null })) };
+    const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, done: false, matches: [], cats: [], ...o, players: ids.map((i) => ({ id: 'u' + i, active: true, cat: catOf ? catOf(i) : null })) };
     t.matches = Tenis.plan(t).map((m, i) => ({ id: t.id + 'm' + i, ...m }));
     t.matches.filter((m) => m.slot < rounds).forEach((m) => {
       const skill = (s) => s.reduce((n, id) => n + Number(id.slice(1)), 0) / s.length;
