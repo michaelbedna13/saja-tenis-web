@@ -241,7 +241,35 @@
     return list;
   }
 
-  const api = { plan, groups, extraRound, standings, tally, outcome, isPlayed, sideSize, rate, pairKey };
+  /* Sloučení změn, když mezitím uložil někdo jiný. base = poslední společný stav.
+     Moje změny mají přednost, cizí zůstanou všude, kam jsem nesáhl. Smazané zmizí, jen když to druhý mezitím neupravil. */
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function mergeList(base, mine, theirs, both) {
+    const by = (list) => new Map(list.map((x) => [x.id, x]));
+    const B = by(base), M = by(mine), T = by(theirs);
+    const out = [];
+    theirs.forEach((t) => {
+      const m = M.get(t.id), b = B.get(t.id);
+      if (!m) { if (!b || !eq(b, t)) out.push(t); } else out.push(b && eq(b, m) ? t : !b || eq(b, t) || !both ? m : both(b, m, t));
+    });
+    mine.forEach((m) => { if (!T.has(m.id) && !(B.has(m.id) && eq(B.get(m.id), m))) out.push(m); });
+    return out;
+  }
+  function mergeTournament(b, m, t) {
+    const out = {};
+    Object.keys(m).forEach((key) => { out[key] = key === 'players' || key === 'matches' ? mergeList(b[key], m[key], t[key]) : eq(b[key], m[key]) ? t[key] : m[key]; });
+    const all = b.players.concat(t.players, m.players);
+    out.matches.forEach((x) => x.a.concat(x.b).forEach((id) => { if (!out.players.some((p) => p.id === id)) out.players.push(all.filter((p) => p.id === id).pop()); }));
+    return out;
+  }
+  function merge(base, mine, theirs) {
+    const out = { ...theirs, players: mergeList(base.players, mine.players, theirs.players), tournaments: mergeList(base.tournaments, mine.tournaments, theirs.tournaments, mergeTournament) };
+    const all = base.players.concat(theirs.players, mine.players);
+    out.tournaments.forEach((t) => t.players.forEach(({ id }) => { if (!out.players.some((p) => p.id === id)) out.players.push(all.filter((p) => p.id === id).pop()); }));
+    return out;
+  }
+
+  const api = { plan, groups, extraRound, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tenis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

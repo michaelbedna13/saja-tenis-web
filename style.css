@@ -116,15 +116,16 @@ h1.alone { padding-top: 24px; }
 .courts.fit { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 32px clamp(24px, 3.4vw, 48px); }
 @media (min-width: 1001px) { .fix2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fix3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fix2 > *, .fix3 > * { grid-column: var(--c); } }
 @media (min-width: 1280px) { .fix4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 20px; } .fix4 > * { grid-column: var(--c); } }
-.court { position: relative; display: block; width: 100%; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; transition: border-color .15s; }
-.court:hover { border-color: var(--green); }
+.court { position: relative; display: block; width: 100%; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; transition: border-color .15s; }
+button.court { cursor: pointer; }
+button.court:hover { border-color: var(--green); }
 .court:focus-visible { outline-offset: 6px; }
 .court.hot { border-top: 2px solid var(--green); padding-top: 9px; }
 .tag { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t4); color: var(--soft); margin-bottom: 8px; }
 .half { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 3px; }
 .who b { display: block; font-size: var(--t3); line-height: 1.25; font-weight: 400; letter-spacing: -.012em; overflow-wrap: anywhere; }
 .hot .who b { font-weight: 600; }
-.court:not(.done) .half { padding-right: 66px; }
+button.court:not(.done) .half { padding-right: 66px; }
 .done .who b, .pts { color: var(--soft); }
 .done .won .who b, .pts .up { color: var(--green); font-weight: 600; }
 .pts { display: flex; font-size: var(--t3); line-height: 1.25; }
@@ -291,6 +292,12 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .sum p { font-size: 19px; line-height: 1.35; }
 @media (max-width: 720px) { .sum { bottom: 75px; } .sum p { font-size: 17px; } .sum .btn { width: 100%; } }
 .err { color: var(--clay-ink); font-weight: 600; margin-top: 16px; }
+
+/* správce */
+.login { max-width: 400px; margin-top: 40px; display: grid; gap: 24px; justify-items: start; }
+.login .field { width: 100%; }
+.login .err { margin: 0; }
+section > .login { margin-top: 0; }
 
 /* hráči */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 var(--gap); }

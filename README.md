@@ -15,14 +15,28 @@ Web na pořádání tenisových turnajů: rozlosování na kurty, výsledky, po�
 
 Testy losování: `node --test`
 
-## Data
+## Data a správce
 
-Ukládají se do `localStorage` prohlížeče, takže jsou jen na jednom zařízení. Záloha a obnova je na stránce Hráči. Čtení a zápis řeší objekt `store` v `app.js`.
+Turnaje jsou ve sdílené databázi Supabase. Rozpis, pořadí a historii vidí každý. Zakládat turnaje a zapisovat výsledky jde až po přihlášení heslem (odkaz Správce v patičce).
+
+- `config.js` adresa a veřejný klíč databáze. Bez něj se všechno ukládá jen do prohlížeče a heslo není potřeba.
+- `db/tenis.sql` celé schéma `tenis`. Tabulky nejsou přes API dostupné, web volá jen funkce `tenis_*`.
+- Změny se ukládají hned a ostatním se ukážou do 20 sekund. Bez signálu zůstanou v zařízení a odešlou se později. Když zapisují dva naráz, změny se sloučí.
+- V `tenis.zalohy` je stav ze začátku každého dne, kdy se něco měnilo (90 dní zpět).
+
+Zapomenuté heslo se nastaví v SQL editoru Supabase:
+
+```sql
+insert into tenis.spravce (heslo) values (extensions.crypt('NOVE HESLO', extensions.gen_salt('bf', 10)))
+on conflict (id) do update set heslo = excluded.heslo;
+```
 
 ## Soubory
 
 - `logic.js` losování, pořadí, statistiky (bez DOM)
 - `app.js` obrazovky a ovládání
+- `config.js` připojení k databázi
+- `db/tenis.sql` schéma databáze
 - `demo.js` ukázková data
 - `style.css` vzhled: bílá, zelená `#01503b`, antuka `#c75a19` (60/30/10), písmo Instrument Sans
 - `img/` kresby a ikony ve dvou barvách. Kreslí je skript `img/kresby.py`, další motiv je jen pár tahů navíc.

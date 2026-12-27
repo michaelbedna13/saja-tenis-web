@@ -125,3 +125,48 @@ test('kdo ještě nehrál, je v pořadí až za těmi, co prohráli', () => {
   t.matches = [{ slot: 0, court: 0, a: ['p1'], b: ['p2'], sets: [[6, 0]] }];
   assert.deepEqual(L.standings(t).map((r) => r.id), ['p1', 'p2', 'p0']);
 });
+
+/* ---------- slučování změn dvou zařízení ---------- */
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const saved = () => ({
+  v: 1, players: ['p0', 'p1', 'p2', 'p3'].map((id) => ({ id, name: id })),
+  tournaments: [{ id: 't', name: 'Turnaj', done: false, players: ['p0', 'p1', 'p2', 'p3'].map((id) => ({ id, active: true })),
+    matches: [{ id: 'a', a: ['p0'], b: ['p1'], sets: null }, { id: 'b', a: ['p2'], b: ['p3'], sets: null }] }],
+});
+
+test('výsledky ze dvou zařízení se sečtou', () => {
+  const base = saved(), mine = saved(), theirs = saved();
+  mine.tournaments[0].matches[0].sets = [[6, 1]];
+  theirs.tournaments[0].matches[1].sets = [[2, 6]];
+  theirs.tournaments[0].name = 'Jiný název';
+  const out = L.merge(base, mine, theirs);
+  assert.deepEqual(out.tournaments[0].matches.map((m) => m.sets), [[[6, 1]], [[2, 6]]]);
+  assert.equal(out.tournaments[0].name, 'Jiný název');
+});
+
+test('při sporu o stejný zápas platí moje úprava', () => {
+  const base = saved(), mine = saved(), theirs = saved();
+  mine.tournaments[0].matches[0].sets = [[6, 1]];
+  theirs.tournaments[0].matches[0].sets = [[1, 6]];
+  assert.deepEqual(L.merge(base, mine, theirs).tournaments[0].matches[0].sets, [[6, 1]]);
+});
+
+test('smazané zmizí, ale cizí výsledek se smazáním neztratí', () => {
+  const base = saved(), mine = saved(), theirs = saved();
+  mine.tournaments[0].matches = [];
+  theirs.tournaments[0].matches[1].sets = [[6, 0]];
+  assert.deepEqual(L.merge(base, mine, theirs).tournaments[0].matches.map((m) => m.id), ['b']);
+  assert.deepEqual(L.merge(base, mine, saved()).tournaments[0].matches, []);
+  assert.deepEqual(L.merge(base, { ...saved(), tournaments: [] }, saved()).tournaments, []);
+});
+
+test('nový turnaj z obou stran zůstane a hráči v něm nechybí', () => {
+  const base = saved(), mine = saved(), theirs = saved();
+  mine.tournaments.push({ ...copy(base.tournaments[0]), id: 'm' });
+  theirs.players = theirs.players.filter((p) => p.id !== 'p3');
+  theirs.tournaments = [{ ...copy(base.tournaments[0]), id: 'n', players: [{ id: 'p0', active: true }], matches: [] }];
+  const out = L.merge(base, mine, theirs);
+  assert.deepEqual(out.tournaments.map((t) => t.id).sort(), ['m', 'n']);
+  const known = new Set(out.players.map((p) => p.id));
+  out.tournaments.forEach((t) => t.players.forEach((p) => assert.ok(known.has(p.id))));
+});
