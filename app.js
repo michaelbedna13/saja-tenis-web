@@ -176,11 +176,30 @@
         <div class="row"><button class="btn${next === Infinity ? ' go' : ''}" data-do="finish"${played ? '' : ' disabled'}>Ukončit turnaj</button><a class="btn ghost" href="#upravit-${t.id}">Hráči a${NB}kurty</a></div></div>`}</div>
       ${t.done ? `<div class="row under"><p>${facts(t)}, ${zap(played)}</p><button class="link" data-do="reopen">Znovu otevřít</button></div>` : ''}
       <div class="tabs seg">${[['rozpis', 'Rozpis'], ['poradi', 'Pořadí']].map(([k, l]) => `<button data-do="tab" data-v="${k}" aria-pressed="${view.tab === k}">${l}</button>`).join('')}</div>
-      <div class="split${view.show ? ' lit' : ''}" data-view="${view.tab}"><section class="plan"><div class="head"><h2>Rozpis zápasů</h2><select id="show" data-view-key="show" aria-label="Které zápasy zobrazit" style="width:auto">${opts}</select></div>
+      <div class="split${view.show ? ' lit' : ''}" data-view="${view.tab}"><section class="plan"><div class="head"><h2>Rozpis zápasů</h2><div class="row"><select id="show" data-view-key="show" aria-label="Které zápasy zobrazit" style="width:auto">${opts}</select>${shown.length && !document.documentElement.hasAttribute('data-demo') ? '<button class="btn ghost" data-do="print">Vytisknout</button>' : ''}</div></div>
         ${plan || '<p class="soft">Žádné zápasy. Přidej hráče přes tlačítko Hráči a kurty.</p>'}
         ${t.done ? '' : `<div class="row more"><button class="btn ghost" data-do="round">Přidat kolo</button><button class="btn ghost" data-do="newmatch">Přidat zápas</button></div><p class="note">V${NB}přidaném kole nastoupí ti, kdo mají nejmíň zápasů.</p>`}
       </section><section class="side"><h2>Pořadí</h2>${tables}<p class="note">Výhra 2${NB}body, remíza 1. Při shodě rozhodují sety a${NB}potom gemy. Zápasy: odehráno z${NB}naplánovaných.</p></section></div>
-      <section><button class="link" data-do="deltour">Smazat turnaj</button></section></div>`;
+      <section><button class="link" data-do="deltour">Smazat turnaj</button></section></div>${printSheet(t, shown)}`;
+  }
+
+  /* Rozpis na papír, A4 na šířku: řádky jsou časy, sloupce kurty, prázdná okénka se dopisují rukou. */
+  function printSheet(t, shown) {
+    if (!shown.length) return '';
+    const cols = shown.reduce((n, m) => Math.max(n, m.court + 1), t.courts);
+    const slots = [...new Set(shown.map((m) => m.slot))].sort((a, b) => a - b);
+    const boxes = Math.max(cols < 5 ? 3 : cols < 7 ? 2 : 1, ...shown.map((m) => (m.sets || []).length));
+    /* Zápasy se rozdělí na stránky rovnoměrně a řádky se natáhnou, aby byl papír využitý. */
+    const perPage = Math.ceil(slots.length / Math.ceil(slots.length / (cols > 5 || (t.type === 'double' && cols > 2) ? 9 : 13)));
+    const h = Math.min(26, 160 / perPage);
+    const line = Math.min(cols < 5 ? 8 : 6.5, (h - (t.cats.length ? 5 : 2.4)) / 2 - (cols > 3 ? 1.2 : 0)); /* rezerva na dvouřádková jména */
+    const font = Math.min(cols < 4 ? 17 : cols < 5 ? 14 : cols < 6 ? 12 : 10, line * 2.5);
+    const side = (m, ids, i) => `<div class="ps-side"><span>${ids.map(nm).join(', ')}</span>${Array.from({ length: boxes }, (_, k) => `<i>${m.sets && m.sets[k] ? m.sets[k][i] : ''}</i>`).join('')}</div>`;
+    const cell = (m) => (m ? `<td>${t.cats.length ? `<div class="ps-cat">${catTag(catOf(t, m.a[0]))}</div>` : ''}${side(m, m.a, 0)}${side(m, m.b, 1)}</td>` : '<td></td>');
+    const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
+    return `<table class="sheet" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><b>${esc(t.name)}</b><span>${facts(t)}${who}</span></div></th></tr>
+      <tr><th>Čas</th>${Array.from({ length: cols }, (_, i) => `<th>Kurt ${i + 1}</th>`).join('')}</tr></thead>
+      <tbody>${slots.map((s) => `<tr><th>${clock(t, s)}</th>${Array.from({ length: cols }, (_, c) => cell(shown.find((m) => m.slot === s && m.court === c))).join('')}</tr>`).join('')}</tbody></table>`;
   }
 
   function standTable(t, c) {
@@ -481,6 +500,7 @@
     },
     reopen() { const t = here(); change(() => { t.done = false; }, 'Turnaj je znovu otevřený'); },
     deltour() { const t = here(); change(() => { state.tournaments = state.tournaments.filter((x) => x !== t); }); go('turnaje'); toast('Turnaj smazán'); },
+    print() { window.print(); },
     close() { dlg.close(); },
     moreset(b) { const h = dlg.querySelector('.set[hidden]'); if (h) { h.hidden = false; h.querySelector('input').focus(); } b.hidden = !dlg.querySelector('.set[hidden]'); },
     clearscore() { const { m } = box; dlg.close(); change(() => { m.sets = null; }, 'Výsledek smazán'); },

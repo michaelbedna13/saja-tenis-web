@@ -323,4 +323,36 @@ details .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
 .toast .link { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, .ready .hero .paint { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .paint { color: CanvasText; } }
-@media print { .top, .tabs, .foot, .filters, .toast, .notch, .prog .row, .more, .demo, .serve { display: none !important; } .paint { color: var(--green); } }
+.sheet { display: none; }
+
+/* tisk: A4 na šířku */
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  html, body { display: block; min-height: 0; background: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .top, .tabs, .foot, .filters, .toast, .warn, .notch, .prog .row, .more, .demo, .serve, dialog { display: none !important; }
+  main { padding: 0; }
+  main:has(.sheet) > :not(.sheet) { display: none; }
+  .sheet { display: table; table-layout: fixed; width: 100%; color: #000; border-collapse: collapse; }
+  .sheet thead { display: table-header-group; }
+  .sheet tr { break-inside: avoid; }
+  .ps-time { width: 19mm; }
+  .sheet th, .sheet td { border: .3mm solid #7d978d; padding: 0; height: auto; text-align: left; vertical-align: middle; white-space: normal; background: none; width: auto; }
+  .sheet thead tr:first-child th { border: 0; padding-bottom: 4mm; }
+  .sheet thead tr:last-child th { background: var(--green); color: #fff; font-size: 11pt; font-weight: 700; text-align: center; padding: 1.3mm 0; border-color: var(--green); }
+  .ps-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8mm; color: var(--green); }
+  .ps-head b { font-size: 25pt; line-height: 1; font-weight: 850; letter-spacing: -.035em; }
+  .ps-head span { font-size: 11pt; font-weight: 500; text-align: right; }
+  .sheet tbody tr { height: var(--h); }
+  .sheet tbody th { font-size: 15pt; font-weight: 800; letter-spacing: -.03em; color: var(--green); text-align: center; }
+  .sheet tbody td { padding: .6mm 1.6mm; }
+  .ps-cat { font-size: 7.5pt; line-height: 1; margin-bottom: .5mm; }
+  .ps-cat .cat { gap: 1mm; }
+  .ps-cat .cat::before { width: 2mm; height: 2mm; border-width: .4mm; }
+  .ps-side { display: flex; align-items: center; gap: .8mm; min-height: var(--l); }
+  .ps-side + .ps-side { margin-top: .5mm; }
+  .ps-side span { flex: 1; font-size: var(--f); line-height: 1; font-weight: 650; letter-spacing: -.02em; }
+  .ps-side b { font-weight: inherit; }
+  .ps-side i { flex: none; width: max(6mm, calc(var(--l) * 1.1)); height: var(--l); border: .25mm solid #7d978d; border-radius: .8mm; font-size: var(--f); line-height: calc(var(--l) - .5mm); font-weight: 700; text-align: center; }
+  .sheet .long { font-size: .86em; font-stretch: 70%; }
+}
