@@ -23,3 +23,4 @@ Ukládají se do `localStorage` prohlížeče, takže jsou jen na jednom zaříz
 - `app.js` obrazovky a ovládání
 - `demo.js` ukázková data
 - `style.css` vzhled: bílá, zelená `#01503b`, antuka `#c75a19` (60/30/10)
+- `img/` fotky z bezplatné kolekce Adobe Stock (623227133, 605092998, 501406600, 271031612), barevně upravené. Soubory `*-paint` jsou nátěr pro nápis na zdi, `*-player` je výřez hráčky, která stojí před nápisem.
