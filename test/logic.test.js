@@ -71,7 +71,7 @@ test('kolo navíc dostanou ti, kdo hráli nejmíň', () => {
 });
 
 test('pořadí, remíza a sety', () => {
-  const t = make(3);
+  const t = make(3, { sets: 3 });
   t.matches = [
     { slot: 0, court: 0, a: ['p0'], b: ['p1'], sets: [[6, 4], [3, 6], [10, 7]] },
     { slot: 1, court: 0, a: ['p1'], b: ['p2'], sets: [[6, 4], [4, 6]] },
@@ -80,6 +80,16 @@ test('pořadí, remíza a sety', () => {
   assert.deepEqual(s.map((r) => r.id), ['p0', 'p2', 'p1']);
   assert.deepEqual(s.map((r) => r.points), [2, 1, 1]);
   assert.equal(s[0].setsFor, 2);
+});
+
+test('na jeden set rozhodují při shodě bodů gemy, ne sety', () => {
+  const t = make(4, { sets: 1 });
+  t.matches = [
+    { slot: 0, court: 0, a: ['p0'], b: ['p3'], sets: [[6, 5]] },
+    { slot: 0, court: 1, a: ['p1'], b: ['p2'], sets: [[6, 0]] },
+    { slot: 1, court: 0, a: ['p1'], b: ['p3'], sets: [[4, 6]] },
+  ];
+  assert.deepEqual(L.standings(t).map((r) => r.id), ['p1', 'p3', 'p0', 'p2']);
 });
 
 test('kategorie hrají jen mezi sebou a dělí se o kurty', () => {

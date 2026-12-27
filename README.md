@@ -5,6 +5,7 @@ Web na pořádání tenisových turnajů: rozlosování na kurty, výsledky, po�
 - 2 až 20 hráčů, dvouhra nebo čtyřhra se střídáním parťáků
 - bez kategorií, nebo 2 (Hráč, Kretén) či 3 (Hráč, Hratén, Kretén); každá hraje mezi sebou, kurty jsou společné
 - každý s každým, nebo stejný počet zápasů na hráče
+- hraje se na gemy (jeden výsledek, třeba 6:4), nebo na 2 až 3 sety
 - tisk rozpisu na A4 na šířku (tlačítko Vytisknout), s okénky na dopsání výsledků
 - hráč může během turnaje přijít nebo odejít, odehrané zápasy zůstanou a zbytek se rozlosuje znovu
 

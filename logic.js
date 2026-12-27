@@ -230,11 +230,11 @@
 
   const rate = (r) => (r.played ? (r.win + r.draw / 2) / r.played : 0);
 
-  /* Pořadí: body, rozdíl setů, rozdíl gemů, získané gemy. Úplná shoda = stejné místo. */
+  /* Pořadí: body, rozdíl setů (jen když se hraje na víc setů), rozdíl gemů, získané gemy. Úplná shoda = stejné místo. */
   function standings(t, cat) {
     const ids = t.players.filter((p) => !cat || p.cat === cat).map((p) => p.id);
     const rows = tally(t.matches, ids);
-    const score = (r) => [Math.sign(r.played), r.points, r.setsFor - r.setsAgainst, r.gamesFor - r.gamesAgainst, r.gamesFor];
+    const score = (r) => [Math.sign(r.played), r.points, t.sets > 1 ? r.setsFor - r.setsAgainst : 0, r.gamesFor - r.gamesAgainst, r.gamesFor];
     const cmp = (x, y) => { const a = score(x), b = score(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
     const list = ids.map((id) => ({ id, ...rows[id] })).sort(cmp);
     list.forEach((r, i) => { r.rank = i && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1; });

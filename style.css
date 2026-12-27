@@ -352,8 +352,8 @@ details .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
   .ps-cat .cat::before { width: 2mm; height: 2mm; border-width: .4mm; }
   .ps-side { display: flex; align-items: center; gap: .8mm; min-height: var(--l); }
   .ps-side + .ps-side { margin-top: .5mm; }
-  .ps-side span { flex: 1; font-size: var(--f); line-height: 1; font-weight: 650; letter-spacing: -.02em; }
+  .ps-side span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--f); line-height: 1; font-weight: 650; letter-spacing: -.02em; }
   .ps-side b { font-weight: inherit; }
-  .ps-side i { flex: none; width: max(6mm, calc(var(--l) * 1.1)); height: var(--l); border: .25mm solid #7d978d; border-radius: .8mm; font-size: var(--f); line-height: calc(var(--l) - .5mm); font-weight: 700; text-align: center; }
+  .ps-side i { flex: none; width: var(--b); height: var(--l); border: .25mm solid #7d978d; border-radius: .8mm; font-size: var(--f); line-height: calc(var(--l) - .5mm); font-weight: 700; text-align: center; }
   .sheet .long { font-size: .86em; font-stretch: 70%; }
 }
