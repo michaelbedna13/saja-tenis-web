@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sájův tenis</title>
+<meta name="claude:search" content="Webová aplikace pro pořádání amatérských tenisových turnajů. Rozlosuje zápasy na kurty podle počtu hráčů a kategorií, zapisuje výsledky, počítá pořadí, celkový žebříček a historii turnajů. Zelená plocha, antukové kurty a bílé čáry.">
+<meta name="description" content="Rozpis zápasů, výsledky, žebříček a historie tenisových turnajů.">
+<meta property="og:title" content="Sájův tenis">
+<meta property="og:description" content="Rozpis zápasů, výsledky, žebříček a historie turnajů.">
+<meta name="theme-color" content="#01503b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2301503b'/%3E%3Crect x='4' y='7' width='24' height='18' fill='%23c75a19' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 4v24' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#turnaje">Sájův tenis</a>
+  <nav aria-label="Hlavní">
+    <a href="#turnaje">Turnaje</a>
+    <a href="#zebricek">Žebříček</a>
+    <a href="#hraci">Hráči</a>
+  </nav>
+</header>
+<p id="warn" class="warn" hidden></p>
+<main id="app" tabindex="-1"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="logic.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

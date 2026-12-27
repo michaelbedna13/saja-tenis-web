@@ -1,0 +1,247 @@
+/* Rozlosování a statistiky. Žádné DOM, takže jde testovat v Node: node --test */
+(function (root) {
+  'use strict';
+
+  const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+  const isPlayed = (m) => Array.isArray(m.sets) && m.sets.length > 0;
+  const sideSize = (t) => (t.type === 'double' ? 2 : 1);
+  const shuffle = (list) => {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  /* Stav rozpisu, ze kterého se losuje dál: kdo kolikrát hrál, s kým a proti komu. */
+  function context(ids, matches) {
+    const c = { count: {}, last: {}, opp: {}, mate: {}, busy: {}, courts: {}, lastSlot: -1 };
+    ids.forEach((id) => { c.count[id] = 0; c.last[id] = -1; });
+    matches.forEach((m) => note(c, m));
+    return c;
+  }
+
+  function note(c, m) {
+    const all = m.a.concat(m.b);
+    c.busy[m.slot] = (c.busy[m.slot] || []).concat(all);
+    c.courts[m.slot] = (c.courts[m.slot] || []).concat(m.court);
+    c.lastSlot = Math.max(c.lastSlot, m.slot);
+    all.forEach((id) => {
+      c.count[id] = (c.count[id] || 0) + 1;
+      c.last[id] = Math.max(c.last[id] === undefined ? -1 : c.last[id], m.slot);
+    });
+    m.a.forEach((x) => m.b.forEach((y) => { const k = pairKey(x, y); c.opp[k] = (c.opp[k] || 0) + 1; }));
+    [m.a, m.b].forEach((s) => { if (s.length === 2) { const k = pairKey(s[0], s[1]); c.mate[k] = (c.mate[k] || 0) + 1; } });
+  }
+
+  function freeCourts(c, slot, courts) {
+    const used = c.courts[slot] || [];
+    const free = [];
+    for (let i = 0; i < courts; i++) if (!used.includes(i)) free.push(i);
+    return free;
+  }
+
+  function splitCost(c, group, size) {
+    let cost = 0;
+    for (let i = 0; i < group.length; i += size * 2) {
+      const a = group.slice(i, i + size);
+      const b = group.slice(i + size, i + size * 2);
+      a.forEach((x) => b.forEach((y) => { cost += (c.opp[pairKey(x, y)] || 0) ** 2 * 2; }));
+      if (size === 2) cost += ((c.mate[pairKey(a[0], a[1])] || 0) ** 2 + (c.mate[pairKey(b[0], b[1])] || 0) ** 2) * 5;
+    }
+    return cost;
+  }
+
+  /* Hráči rozdělení do skupin, které hrají jen mezi sebou. Bez kategorií je skupina jedna. */
+  function groups(t) {
+    const act = t.players.filter((p) => p.active);
+    const cats = t.cats && t.cats.length ? t.cats : [null];
+    return cats.map((cat) => act.filter((p) => cat === null || p.cat === cat).map((p) => p.id));
+  }
+
+  /* Jedno kolo: hrají ti, kdo mají nejmíň zápasů, při shodě ti, kdo nejdéle čekají.
+     want(skupina) říká, kolik zápasů v ní má smysl ještě hrát. */
+  function buildSlot(c, sets, slot, courts, size, want) {
+    const busy = c.busy[slot] || [];
+    const free = freeCourts(c, slot, courts);
+    const pools = sets.map((ids) => ({
+      n: 0,
+      max: want(ids),
+      avail: shuffle(ids.filter((id) => !busy.includes(id))).sort((x, y) => c.count[x] - c.count[y] || c.last[x] - c.last[y]),
+    }));
+    /* Kurt dostane skupina, jejíž další čtveřice nebo dvojice hrála nejmíň a čeká nejdéle. */
+    const urgency = (p) => {
+      const next = p.avail.slice(p.n * size * 2, (p.n + 1) * size * 2);
+      return next.reduce((s, id) => s + c.count[id] * 3 + Math.min(c.last[id], slot) - slot, 0) / next.length + Math.random();
+    };
+    for (let i = 0; i < free.length; i++) {
+      const open = pools.filter((p) => p.n < p.max && p.avail.length >= (p.n + 1) * size * 2);
+      if (!open.length) break;
+      open.map((p) => ({ p, u: urgency(p) })).sort((x, y) => x.u - y.u)[0].p.n++;
+    }
+    const out = [];
+    pools.filter((p) => p.n).forEach((p) => {
+      const group = p.avail.slice(0, p.n * size * 2);
+      let best = group;
+      let bestCost = splitCost(c, group, size);
+      for (let i = 0; i < 60 && bestCost > 0; i++) {
+        const g = shuffle(group);
+        const cost = splitCost(c, g, size);
+        if (cost < bestCost) { best = g; bestCost = cost; }
+      }
+      for (let i = 0; i < p.n; i++) {
+        const q = best.slice(i * size * 2, (i + 1) * size * 2);
+        const m = { slot, court: free.shift(), a: q.slice(0, size), b: q.slice(size), sets: null };
+        out.push(m);
+        note(c, m);
+      }
+    });
+    return out;
+  }
+
+  /* Každý odehraje stejný počet zápasů. */
+  function planCount(sets, played, courts, size, target) {
+    const all = sets.flat();
+    let best = null;
+    for (let run = 0; run < 60; run++) {
+      const c = context(all, played);
+      const out = [];
+      const needy = (ids) => ids.filter((id) => c.count[id] < target).length;
+      const want = (ids) => {
+        const k = needy(ids) / (size * 2);
+        return k ? Math.max(1, run % 2 ? Math.floor(k) : Math.ceil(k)) : 0;
+      };
+      let slot = Math.max(0, c.lastSlot);
+      for (let guard = 0; guard < 2000 && needy(all); guard++, slot++) out.push(...buildSlot(c, sets, slot, courts, size, want));
+      const over = all.reduce((s, id) => s + Math.max(0, c.count[id] - target), 0);
+      const again = (o) => Object.values(o).reduce((s, n) => s + n * (n - 1), 0);
+      const cost = over * 40 + c.lastSlot * 15 + again(c.opp) * 3 + again(c.mate) * 9;
+      if (!best || cost < best.cost) best = { cost, out };
+    }
+    return best.out;
+  }
+
+  /* Dvojice, které spolu ještě nehrály, v pořadí kruhového losu (r = 0 až 1). */
+  function missingPairs(ids, met) {
+    const ring = ids.length % 2 ? ids.concat(null) : ids.slice();
+    const n = ring.length;
+    const pairs = [];
+    for (let r = 0; r < n - 1; r++) {
+      for (let i = 0; i < n / 2; i++) {
+        const a = ring[i];
+        const b = ring[n - 1 - i];
+        if (a !== null && b !== null && !met[pairKey(a, b)]) pairs.push({ a, b, r: r / (n - 1) });
+      }
+      ring.splice(1, 0, ring.pop());
+    }
+    return pairs;
+  }
+
+  /* Každý s každým v rámci skupiny. */
+  function planRobin(sets, played, courts) {
+    const all = sets.flat();
+    const met = context(all, played).opp;
+    const pairs = sets.flatMap((ids) => missingPairs(ids, met));
+    const runs = pairs.length > 100 ? 45 : 120;
+    let best = null;
+    for (let run = 0; run < runs; run++) {
+      const c = context(all, played);
+      const out = [];
+      const left = {};
+      pairs.forEach((p) => { left[p.a] = (left[p.a] || 0) + 1; left[p.b] = (left[p.b] || 0) + 1; });
+      let rest = pairs.slice();
+      let gap = 0;
+      const byRing = run % 3 === 0;
+      const noise = run < 3 ? 0 : 2;
+      for (let slot = Math.max(0, c.lastSlot); rest.length; slot++) {
+        const free = freeCourts(c, slot, courts);
+        const busy = new Set(c.busy[slot] || []);
+        const wait = (id) => slot - c.last[id];
+        const ranked = rest.map((p) => ({
+          p,
+          v: (byRing ? -p.r * 200 : (left[p.a] + left[p.b]) * 1.5) + wait(p.a) + wait(p.b) + Math.random() * noise,
+        })).sort((x, y) => y.v - x.v);
+        const taken = new Set();
+        for (const { p } of ranked) {
+          if (!free.length) break;
+          if (busy.has(p.a) || busy.has(p.b)) continue;
+          gap += Math.max(0, wait(p.a) - 1) ** 2 + Math.max(0, wait(p.b) - 1) ** 2;
+          const flip = Math.random() < 0.5;
+          const m = { slot, court: free.shift(), a: [flip ? p.b : p.a], b: [flip ? p.a : p.b], sets: null };
+          busy.add(p.a); busy.add(p.b);
+          left[p.a]--; left[p.b]--;
+          note(c, m); out.push(m); taken.add(p);
+        }
+        rest = rest.filter((p) => !taken.has(p));
+      }
+      const cost = c.lastSlot * 1000 + gap;
+      if (!best || cost < best.cost) best = { cost, out };
+    }
+    return best.out;
+  }
+
+  /* Vrátí odehrané zápasy + nově rozlosovaný zbytek. */
+  function plan(t) {
+    const size = sideSize(t);
+    const sets = groups(t).filter((ids) => ids.length >= size * 2);
+    const played = t.matches.filter(isPlayed);
+    if (!sets.length) return played;
+    const next = t.format === 'robin' && size === 1
+      ? planRobin(sets, played, t.courts)
+      : planCount(sets, played, t.courts, size, t.perPlayer);
+    return played.concat(next);
+  }
+
+  /* Jedno kolo navíc na konec rozpisu. */
+  function extraRound(t) {
+    const sets = groups(t);
+    const c = context(sets.flat(), t.matches);
+    return buildSlot(c, sets, c.lastSlot + 1, t.courts, sideSize(t), () => Infinity);
+  }
+
+  /* 1 vyhrála strana A, -1 strana B, 0 remíza */
+  function outcome(m) {
+    const s = m.sets.reduce((d, [x, y]) => d + Math.sign(x - y), 0);
+    return Math.sign(s);
+  }
+
+  const blank = () => ({ played: 0, win: 0, draw: 0, loss: 0, setsFor: 0, setsAgainst: 0, gamesFor: 0, gamesAgainst: 0, points: 0 });
+
+  function tally(matches, ids) {
+    const rows = {};
+    (ids || []).forEach((id) => { rows[id] = blank(); });
+    matches.filter(isPlayed).forEach((m) => {
+      const o = outcome(m);
+      [[m.a, 1], [m.b, -1]].forEach(([side, sign]) => side.forEach((id) => {
+        const r = rows[id] || (rows[id] = blank());
+        r.played++;
+        if (o === 0) { r.draw++; r.points += 1; } else if (o === sign) { r.win++; r.points += 2; } else r.loss++;
+        m.sets.forEach(([x, y]) => {
+          const mine = sign === 1 ? x : y;
+          const theirs = sign === 1 ? y : x;
+          r.gamesFor += mine; r.gamesAgainst += theirs;
+          if (mine > theirs) r.setsFor++; else if (mine < theirs) r.setsAgainst++;
+        });
+      }));
+    });
+    return rows;
+  }
+
+  const rate = (r) => (r.played ? (r.win + r.draw / 2) / r.played : 0);
+
+  /* Pořadí: body, rozdíl setů, rozdíl gemů, získané gemy. Úplná shoda = stejné místo. */
+  function standings(t, cat) {
+    const ids = t.players.filter((p) => !cat || p.cat === cat).map((p) => p.id);
+    const rows = tally(t.matches, ids);
+    const score = (r) => [Math.sign(r.played), r.points, r.setsFor - r.setsAgainst, r.gamesFor - r.gamesAgainst, r.gamesFor];
+    const cmp = (x, y) => { const a = score(x), b = score(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+    const list = ids.map((id) => ({ id, ...rows[id] })).sort(cmp);
+    list.forEach((r, i) => { r.rank = i && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1; });
+    return list;
+  }
+
+  const api = { plan, groups, extraRound, standings, tally, outcome, isPlayed, sideSize, rate, pairKey };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Tenis = api;
+})(typeof window !== 'undefined' ? window : globalThis);
