@@ -83,7 +83,13 @@
   const name = (id) => (state.players.find((p) => p.id === id) || { name: '?' }).name;
   /* Jméno do nadpisů: dlouhá slova se sáznou užším řezem, aby se nelámala uprostřed. */
   const nm = (id) => `<b${name(id).split(/\s+/).some((w) => w.length > 11) ? ' class="long"' : ''}>${esc(name(id))}</b>`;
-  const art = (file, cls) => `<img class="${cls}" src="img/${file}.svg" alt="">`;
+  /* Kresba se namaluje jen při prvním zobrazení, pohár u každého turnaje zvlášť. */
+  const drawn = {};
+  const art = (file, cls) => {
+    const key = file === 'cup' ? file + location.hash : file;
+    if (!drawn[key]) drawn[key] = Date.now();
+    return `<img class="${cls}" src="img/${file}.svg${!calm.matches && Date.now() - drawn[key] < 2500 ? '#draw' : ''}" alt="">`;
+  };
   const icon = (file) => `<img class="icon" src="img/i-${file}.svg" alt="">`;
   const pct = (r) => (r.played ? Math.round(L.rate(r) * 100) + NB + '%' : '·');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
@@ -232,7 +238,7 @@
     const side = (ids, i, win) => `<span class="half${win ? ' won' : ''}${ids.includes(view.show) ? ' me' : ''}"><span class="who">${ids.map(nm).join('')}</span>${p ? `<span class="pts">${m.sets.map((q) => `<i${q[i] > q[1 - i] ? ' class="up"' : ''}>${q[i]}</i>`).join('')}</span>` : ''}</span>`;
     const say = `Kurt ${m.court + 1}, ${kolo(m.slot)}: ${m.a.map(name).join(' a ')} proti ${m.b.map(name).join(' a ')}, ${p ? 'výsledek ' + m.sets.map((s) => s.join(':')).join(', ') : 'zapsat výsledek'}`;
     const admin = isAdmin();
-    return `<${admin ? 'button' : 'div'} class="court ${p ? 'done' : hot ? 'hot' : ''}" style="--c:${m.court + 1}"${admin ? ` data-do="match" data-t="${t.id}" data-id="${m.id}" aria-label="${esc(say)}"` : ''}><span class="tag"><span>Kurt ${m.court + 1}</span>${catTag(catOf(t, m.a[0]))}</span>${side(m.a, 0, o > 0)}${side(m.b, 1, o < 0)}${p || !admin ? '' : '<span class="ask">Zapsat</span>'}</${admin ? 'button' : 'div'}>`;
+    return `<${admin ? 'button' : 'div'} data-m="${m.id}" class="court ${p ? 'done' : hot ? 'hot' : ''}" style="--c:${m.court + 1}"${admin ? ` data-do="match" data-t="${t.id}" data-id="${m.id}" aria-label="${esc(say)}"` : ''}><span class="tag"><span>Kurt ${m.court + 1}</span>${catTag(catOf(t, m.a[0]))}</span>${side(m.a, 0, o > 0)}${side(m.b, 1, o < 0)}${p || !admin ? '' : '<span class="ask">Zapsat</span>'}</${admin ? 'button' : 'div'}>`;
   }
 
   function tournament(real) {
@@ -305,7 +311,7 @@
     const rows = L.standings(t, c).filter((r) => plan[r.id] || t.players.find((p) => p.id === r.id).active);
     return `<table><thead><tr><th></th><th class="name">Jméno</th><th>Zápasy</th>${t.sets > 1 ? '<th>Sety</th>' : ''}<th>Gemy</th><th>Body</th></tr></thead><tbody>${rows.map((r) => {
       const gone = !t.players.find((p) => p.id === r.id).active;
-      return `<tr class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}.</i>` : ''}</td><td class="name"><a href="#h-${r.id}">${nm(r.id)}</a>${gone ? ' <span class="soft">(odešel)</span>' : ''}</td><td>${r.played}/${plan[r.id] || 0}</td>${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
+      return `<tr data-r="${r.id}" class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}.</i>` : ''}</td><td class="name"><a href="#h-${r.id}">${nm(r.id)}</a>${gone ? ' <span class="soft">(odešel)</span>' : ''}</td><td>${r.played}/${plan[r.id] || 0}</td>${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -673,6 +679,45 @@
     import() { openText('import', 'Nahrát zálohu', `<p style="margin-bottom:12px">Nahradí všechno, co tu teď je.</p><input id="d-file" type="file" accept=".json,application/json" aria-label="Soubor se zálohou"><p class="soft" style="margin:12px 0 6px">Nebo vlož zkopírovaný text:</p><textarea id="d-text" rows="4" aria-label="Text zálohy"></textarea>`, 'Nahrát'); },
   };
 
+  /* ---------- pohyb ----------
+     Stránka se vykresluje celá znovu, proto se porovná stav před a po a rozpohybuje se jen to, co se změnilo:
+     zapsaný výsledek, pořadí v tabulce, postup turnaje a nové kolo na řadě. Platí to i pro diváka, kterému výsledek přišel sám. */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const IN = 'cubic-bezier(.23, 1, .32, 1)';
+  const MOVE = 'cubic-bezier(.77, 0, .175, 1)';
+  let shown = null;
+  function look() {
+    const s = { hash: location.hash, done: new Set(), rows: {}, now: '', bar: '' };
+    app.querySelectorAll('.court.done').forEach((c) => s.done.add(c.dataset.m));
+    app.querySelectorAll('tr[data-r]').forEach((r) => { s.rows[r.dataset.r] = r.offsetTop; });
+    const now = app.querySelector('.slot.now h3, .band-now .head p');
+    if (now) s.now = now.textContent;
+    const bar = app.querySelector('.bar');
+    if (bar) s.bar = bar.style.getPropertyValue('--p');
+    return s;
+  }
+  function move() {
+    const was = shown;
+    const is = shown = look();
+    if (!was || was.hash !== is.hash || calm.matches || document.hidden || !app.animate) return;
+    app.querySelectorAll('.court.done').forEach((c) => {
+      if (!was.done.has(c.dataset.m) && was.done.size + 3 > is.done.size) c.querySelectorAll('.pts').forEach((p) => p.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: IN }));
+    });
+    app.querySelectorAll('tr[data-r]').forEach((r) => {
+      const by = was.rows[r.dataset.r] - r.offsetTop;
+      if (by) r.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 480, easing: MOVE });
+    });
+    if (was.bar && is.bar && was.bar !== is.bar) {
+      const cut = (p) => ({ clipPath: `inset(0 calc(100% - ${p}) 0 0)` });
+      app.querySelector('.bar').animate([cut(was.bar), cut(is.bar)], { duration: 600, easing: MOVE, pseudoElement: '::before' });
+    }
+    if (was.now && is.now && was.now !== is.now) {
+      const slot = app.querySelector('.slot.now');
+      if (slot) slot.animate([{ clipPath: 'inset(0 100% 0 0 round 10px)' }, { clipPath: 'inset(0 0 0 0 round 10px)' }], { duration: 520, easing: MOVE });
+      app.querySelectorAll('.band-now .court').forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 50, easing: IN, fill: 'backwards' }));
+    }
+  }
+
   /* ---------- vykreslení ---------- */
   function render() {
     const h = decodeURIComponent(location.hash.slice(1)) || 'turnaje';
@@ -699,6 +744,7 @@
     document.querySelectorAll('nav a').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
+    move();
   }
 
   document.addEventListener('click', (e) => {

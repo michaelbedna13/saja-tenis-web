@@ -1,7 +1,8 @@
 """Štětec, kterým jsou nakreslené všechny obrázky v téhle složce.
 
 Tah je křivka z bodů (x, y, tloušťka). Tloušťka kolísá, okraj je hrubý a barva ke konci tahu vysychá.
-"k" je zelená, "r" antuka. Spuštění: pip install numpy opencv-python-headless potracer && python3 img/kresby.py
+"k" je zelená, "r" antuka. Velké kresby se po otevření s #draw samy namalují tah po tahu.
+Spuštění: pip install numpy opencv-python-headless potracer && python3 img/kresby.py
 """
 import pathlib
 import cv2
@@ -22,9 +23,23 @@ def path(m,turd=12,tol=.6):
             d+=('L'+f(s.c)+'L'+f(s.end_point)) if s.is_corner else 'C'+f(s.c1)+' '+f(s.c2)+' '+f(s.end_point)
         out.append(d+'z')
     return ''.join(out)
-def svg(K,R,pad=6,green=GREEN,clay=CLAY,turd=12):
+DRAW={'hero':1.7,'umpire':1.3,'cup':1.3,'shoe':1.0,'band':1.2,'ball':.7}
+def painting(T,x0,y0,total):
+    """Masky pro obě barvy: osa každého tahu se postupně obtáhne, nakonec se odkryjí i stříkance."""
+    w=[]
+    for C,_ in T: w.append(max(60.,np.hypot(*np.diff(C[:,:2],axis=0).T).sum())**.6)
+    out={'k':'','r':''}; t=0.
+    for (C,c),q in zip(T,w):
+        d=max(.16,total*q/sum(w)*1.7); i=np.unique(np.linspace(0,len(C)-1,max(4,min(18,len(C)//40))).astype(int)); p=C[i]
+        out[c]+=f'<path pathLength="1" stroke-width="{C[:,2].max()*1.9:.0f}" style="animation-duration:{d:.2f}s;animation-delay:{t:.2f}s" d="M'+'L'.join(f'{x-x0:.0f} {y-y0:.0f}' for x,y in p[:,:2])+'"/>'
+        t+=total*q/sum(w)
+    m=''.join(f'<mask id="m{c}" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">{v}<rect width="100%" height="100%" style="animation-delay:{total:.2f}s"/></mask>' for c,v in out.items())
+    css='mask path{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}mask rect{fill:#fff}@media(prefers-reduced-motion:no-preference){#draw:target .k{mask:url(#mk)}#draw:target .r{mask:url(#mr)}#draw:target mask path{animation:t .3s cubic-bezier(.45,.05,.35,1) both}#draw:target mask rect{animation:s .25s both}}@keyframes t{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0}}@keyframes s{from{opacity:0}}'
+    return f'<style>{css}</style>{m}'
+def svg(K,R,pad=6,green=GREEN,clay=CLAY,turd=12,T=None,total=0):
     ys,xs=np.where(K|R); x0,x1,y0,y1=max(0,xs.min()-pad),xs.max()+pad,max(0,ys.min()-pad),ys.max()+pad
     K=K[y0:y1,x0:x1];R=R[y0:y1,x0:x1];h,w=K.shape
+    if total: return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"><g id="draw">{painting(T,x0,y0,total)}<path class="r" fill="{clay}" fill-rule="evenodd" d="{path(R,turd)}"/><path class="k" fill="{green}" fill-rule="evenodd" d="{path(K,turd)}"/></g></svg>',w,h
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}"><path fill="{clay}" fill-rule="evenodd" d="{path(R,turd)}"/><path fill="{green}" fill-rule="evenodd" d="{path(K,turd)}"/></svg>',w,h
 def noise1(n,scale,rng):
     k=max(4,int(n/scale)+4); v=rng.normal(size=k); x=np.linspace(0,k-1.001,n); i=np.clip(x.astype(int),0,k-2); f=x-i; f=f*f*(3-2*f)
@@ -38,9 +53,9 @@ def curve(P):
         out.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t**2+(-p0+3*p1-3*p2+p3)*t**3))
     return np.vstack(out+[P[-1:]])
 class Ink:
-    def __init__(s,w,h,seed=1): s.w,s.h=w,h; s.L={'k':np.zeros((h,w),np.float32),'r':np.zeros((h,w),np.float32)}; s.r=np.random.default_rng(seed)
+    def __init__(s,w,h,seed=1): s.w,s.h=w,h; s.L={'k':np.zeros((h,w),np.float32),'r':np.zeros((h,w),np.float32)}; s.r=np.random.default_rng(seed); s.T=[]
     def stroke(s,P,c='k',dry=.25,rough=1.,wob=.10,blob=(1.1,1.0),spl=0):
-        r=s.r; C=curve(P); n=len(C); d=np.gradient(C[:,:2],axis=0); L=np.hypot(d[:,0],d[:,1])+1e-6; N=np.c_[-d[:,1]/L,d[:,0]/L]
+        r=s.r; C=curve(P); s.T.append((C,c)); n=len(C); d=np.gradient(C[:,:2],axis=0); L=np.hypot(d[:,0],d[:,1])+1e-6; N=np.c_[-d[:,1]/L,d[:,0]/L]
         W=np.maximum(C[:,2],2)/2; mw=W.max()
         W=W*np.clip(1+1.7*wob*noise1(n,mw*5,r)+wob*.42*noise1(n,mw*1.3,r)+.022*noise1(n,mw*.25,r),.35,1.8)
         t=np.linspace(0,1,n); arc=np.cumsum(L)
@@ -86,7 +101,7 @@ class Ink:
         return out
     def save(s,name,soft=1.6,turd=10,pad=6):
         K,R=s.masks(soft); R=R&~K|(cv2.dilate((R&~K).astype(np.uint8),np.ones((5,5),np.uint8)).astype(bool)&K)
-        v,w,h=svg(K,R,pad,turd=turd); v=v.replace('<svg ','<svg preserveAspectRatio="none" ',1) if name in ('stroke','under','ring') else v; open(OUT/f'{name}.svg','w').write(v); return f'{name} {w}x{h} {len(v)//1024}kB'
+        v,w,h=svg(K,R,pad,turd=turd,T=s.T,total=DRAW.get(name,0)); v=v.replace('<svg ','<svg preserveAspectRatio="none" ',1) if name in ('stroke','under','ring') else v; open(OUT/f'{name}.svg','w').write(v); return f'{name} {w}x{h} {len(v)//1024}kB'
 
 
 def hero():
