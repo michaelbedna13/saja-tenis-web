@@ -1,0 +1,29 @@
+/* Web se otevře i bez signálu: všechny soubory se uloží najednou a otevírají se z mobilu.
+   Po každé změně souborů spusť `node test/otisk.js`. Přepíše OTISK, a podle něj si mobily stáhnou novou verzi. */
+const OTISK = '4f1532a0da72';
+const SOUBORY = [
+  './', 'style.css', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'app.js', 'manifest.webmanifest',
+  'fonty/saja-blok.woff2', 'fonty/figtree.woff2', 'fonty/figtree-ext.woff2',
+  'img/hlava-hrac.webp', 'img/hlava-hraten.webp', 'img/hlava-kreten.webp', 'img/hrac.webp',
+  'img/hraten.webp', 'img/kreten.webp', 'img/nohy.webp', 'img/poz-hrac.webp',
+  'img/poz-hraten.webp', 'img/poz-kreten.webp', 'img/sit.webp', 'img/stupne.webp',
+  'img/trojice.webp', 'img/uvod.webp', 'img/vitez.webp', 'img/zidle.webp',
+  'img/ball.svg', 'img/ikona-180.png', 'img/ikona-192.png',
+];
+const CACHE = 'saja-tenis-' + OTISK;
+const url = (s) => new URL(s, self.registration.scope).href;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SOUBORY.map((s) => new Request(url(s), { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k.startsWith('saja-tenis-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+/* Databáze a všechno mimo seznam jde rovnou na síť. */
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const page = e.request.mode === 'navigate';
+  const want = e.request.url.split(/[?#]/)[0];
+  if (!SOUBORY.some((s) => url(s) === want) && !(page && want === url('index.html'))) return;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(page ? url('./') : want)).then((r) => r || fetch(e.request)));
+});

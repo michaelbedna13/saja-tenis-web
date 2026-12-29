@@ -8,13 +8,17 @@ Web na pořádání tenisových turnajů: rozlosování na kurty, výsledky, po�
 - hraje se na gemy (jeden výsledek, třeba 6:4), nebo na 2 až 3 sety
 - finále po základní části: první dva z každé kategorie (ve čtyřhře se střídáním první čtyři) hrají o vítěze
 - tisk rozpisu na A4 na šířku (tlačítko Vytisknout), s okénky na dopsání výsledků
+- po turnaji obrázek s výsledky do chatu
+- jde přidat na plochu mobilu a otevře se i bez signálu
 - hráč může během turnaje přijít nebo odejít, odehrané zápasy zůstanou a zbytek se rozlosuje znovu
 
 ## Spuštění
 
 Čisté HTML, CSS a JavaScript bez sestavování. Stačí otevřít `index.html`, nebo složku nahrát na libovolný statický hosting.
 
-Testy losování: `node --test`
+Testy: `node --test`
+
+Mobily si web ukládají kvůli otevření bez signálu. Po každé změně souborů proto spusť `node test/otisk.js`, jinak zůstane na mobilech stará verze.
 
 ## Data a správce
 
