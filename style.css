@@ -61,7 +61,7 @@ section { padding-block: var(--part) 0; }
 .ball { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 nav svg, .ico { fill: currentColor; flex: none; }
 .ico { width: 20px; height: 20px; margin-right: 9px; }
-.mark { width: 32px; height: 32px; margin: -4px 8px -4px 0; }
+.mark { width: 46px; height: 46px; margin-right: 12px; }
 .cat:has(.mark) { display: inline-flex; align-items: center; }
 .court .mark { display: none; }
 .logo svg { width: 32px; }
@@ -276,7 +276,7 @@ td.name .soft { font-size: 16px; }
 td.big { font-weight: 700; color: var(--ink); }
 tr.first td { color: var(--ink); }
 tr.first td.name b, .five .first b { font-weight: 700; }
-td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: -9px; border-radius: 50%; }
+td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: -9px; border-radius: 50%; line-height: 1; }
 .first i { background: var(--green); color: var(--milk); font-weight: 700; }
 @media (hover: hover) { td.name a:hover, .five a:hover b, .people a:hover b, .hist a:hover h3, .top3 a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } }
 
@@ -288,8 +288,8 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .hist a { display: grid; grid-template-columns: 1fr minmax(0, auto); align-items: center; gap: 8px 24px; padding-block: 22px; text-decoration: none; }
 .hist h3 { margin-bottom: 4px; font-size: 28px; }
 .hist p { font-size: 17px; }
-.winners { display: grid; grid-template-columns: auto auto; gap: 0 12px; }
-.winners > span { display: grid; grid-column: span 2; grid-template-columns: subgrid; }
+.winners { display: grid; grid-template-columns: auto auto; gap: 14px 16px; }
+.winners > span { display: grid; align-items: center; grid-column: span 2; grid-template-columns: subgrid; }
 .winners b { color: var(--ink); font-weight: 700; }
 .fivebox { position: relative; }
 .fivebox::before { content: ''; position: absolute; z-index: 1; right: 44px; top: calc(-1 * var(--part)); width: 104px; height: calc(var(--part) + 84px); background: url(img/nohy.webp) 50% 100% / 100% auto no-repeat; pointer-events: none; }
@@ -304,7 +304,8 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
   .duo { grid-template-columns: minmax(0, 1fr); gap: 80px; }
   .hist a { grid-template-columns: minmax(0, 1fr); }
   .winners { justify-content: start; }
-  .fivebox::before { top: -80px; right: 20px; width: 80px; height: 146px; }
+  .winners:has(.mark) { margin-top: 14px; }
+  .fivebox::before { top: -80px; right: 20px; width: 83px; height: 153px; }
 }
 
 /* žebříček */
