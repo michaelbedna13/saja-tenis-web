@@ -228,3 +228,65 @@ test('úprava turnaje: finále přežije změnu kurtů, ale ne nového hráče',
   t.players.pop(); t.players[1].active = false;
   assert.equal(L.plan(t).filter((m) => m.final).length, 0);
 });
+
+const duo = (n, o = {}) => {
+  const t = make(n * 2, { type: 'double', pairs: true, ...o });
+  t.players.forEach((p, i) => { p.mate = 'p' + (i % 2 ? i - 1 : i + 1); });
+  return t;
+};
+const team = (s) => s.slice().sort((x, y) => x.slice(1) - y.slice(1)).join('|');
+
+test('pevné dvojice: 2 až 10 dvojic, parťák se nikdy nezmění', () => {
+  for (let n = 2; n <= 10; n++) for (let courts = 1; courts <= 4; courts++) for (const format of ['robin', 'count']) {
+    const t = duo(n, { courts, format });
+    const ms = L.plan(t);
+    valid(ms, courts);
+    ms.forEach((m) => [m.a, m.b].forEach((s) => { assert.equal(s.length, 2); assert.equal(t.players.find((p) => p.id === s[0]).mate, s[1]); }));
+    if (format === 'robin') {
+      assert.equal(ms.length, n * (n - 1) / 2);
+      assert.equal(new Set(ms.map((m) => [team(m.a), team(m.b)].sort().join())).size, ms.length);
+    } else { const c = Object.values(counts(ms)); assert.ok(c.length === n * 2 && Math.min(...c) >= 3 && Math.max(...c) <= 4); }
+    assert.ok(ms.every((m) => !('src' in m) && !('also' in m)));
+  }
+});
+
+test('pevné dvojice: pořadí a finále se počítají za dvojici', () => {
+  const t = duo(4);
+  t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m, sets: [Number(m.a[0].slice(1)) < Number(m.b[0].slice(1)) ? [6, 2] : [2, 6]] }));
+  const s = L.standings(t);
+  assert.deepEqual(s.map((r) => [r.id, r.points]), [['p0|p1', 6], ['p2|p3', 4], ['p4|p5', 2], ['p6|p7', 0]]);
+  assert.deepEqual(s[0].ids, ['p0', 'p1']);
+  const [f] = L.finals(t);
+  assert.deepEqual([f.a, f.b, f.tie], [['p0', 'p1'], ['p2', 'p3'], null]);
+  t.matches.push({ ...f, id: 'f', sets: [[3, 6]] });
+  assert.deepEqual(L.standings(t).map((r) => r.rank), [1, 2, 3, 4]);
+  assert.equal(L.standings(t)[0].id, 'p2|p3');
+  assert.deepEqual(L.plan(t).filter((m) => m.final).length, 1);
+  valid(L.extraRound(t), 2);
+});
+
+test('pevné dvojice: výměna parťáka uprostřed turnaje', () => {
+  for (let k = 0; k < 30; k++) {
+    const t = duo(5, { courts: 3 });
+    t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m, sets: m.slot < 1 || (m.slot === 1 && m.court === 0) ? [[6, 1]] : null }));
+    const done = t.matches.filter(L.isPlayed);
+    const p = Object.fromEntries(t.players.map((x) => [x.id, x]));
+    p.p1.active = false; p.p1.mate = null; p.p0.mate = 'novy';
+    t.players.push({ id: 'novy', active: true, mate: 'p0' });
+    const ms = L.plan(t);
+    valid(ms, 3);
+    done.forEach((m) => assert.ok(ms.includes(m)));
+    const fresh = counts(ms.filter((m) => !L.isPlayed(m)));
+    assert.equal(fresh.p1, undefined);
+    assert.equal(fresh.novy, 4);
+    const rows = L.standings({ ...t, matches: ms });
+    assert.equal(rows.find((r) => r.id === 'p0|p1').active, false);
+    assert.equal(rows.find((r) => r.id === 'p0|novy').active, true);
+  }
+});
+
+test('pevné dvojice: jednostranný zápis parťáka se nepočítá', () => {
+  const t = duo(3);
+  t.players[0].mate = 'p2';
+  assert.deepEqual(L.teams({ ...t, matches: [] }).map((x) => x.id), ['p2|p3', 'p4|p5']);
+});

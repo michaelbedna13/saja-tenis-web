@@ -5,7 +5,8 @@ window.demoData = function () {
   const players = names.map((name, i) => ({ id: 'u' + i, name }));
   const day = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const build = (o, ids, catOf, rounds) => {
-    const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, sets: 1, done: false, matches: [], cats: [], ...o, players: ids.map((i) => ({ id: 'u' + i, active: true, cat: catOf ? catOf(i) : null })) };
+    const mate = (k) => (o.pairs ? 'u' + ids[k % 2 ? k - 1 : k + 1] : null);
+    const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, sets: 1, done: false, matches: [], cats: [], ...o, players: ids.map((i, k) => ({ id: 'u' + i, active: true, cat: catOf ? catOf(i) : null, mate: mate(k) })) };
     t.matches = Tenis.plan(t).map((m, i) => ({ id: t.id + 'm' + i, ...m }));
     /* v rozehraném turnaji prohodí kola tak, aby byl na řadě zápas z každé kategorie a v ukázce byly vidět všechny karty */
     const catsIn = (slot) => new Set(t.matches.filter((m) => m.slot === slot).map((m) => t.players.find((p) => p.id === m.a[0]).cat)).size;
@@ -17,7 +18,7 @@ window.demoData = function () {
       const low = Math.floor(Math.random() * 5);
       m.sets = [aWins ? [6, low] : [low, 6]];
     });
-    if (t.done && t.cats.length) {
+    if (t.done) {
       t.matches.push(...Tenis.finals(t).map(({ cat, tie, ...m }) => ({ id: t.id + 'f' + cat, ...m, sets: [Math.random() < 0.7 ? [6, 4] : [5, 7]] })));
     }
     return t;
@@ -26,7 +27,7 @@ window.demoData = function () {
     v: 1, demo: true, players,
     tournaments: [
       build({ id: 'd1', name: 'Podzimní kurt', date: day(70), courts: 2, cats: ['hrac', 'kreten'], done: true }, [0, 1, 2, 3, 4, 6, 7, 8, 9, 10], (i) => (i < 5 ? 'hrac' : 'kreten'), 99),
-      build({ id: 'd2', name: 'Čtyřhry v hale', date: day(28), type: 'double', format: 'count', perPlayer: 4, done: true }, [0, 1, 2, 3, 5, 6, 9, 11], null, 99),
+      build({ id: 'd2', name: 'Čtyřhry v hale', date: day(28), type: 'double', pairs: true, done: true }, [0, 3, 1, 6, 2, 9, 5, 11, 4, 7], null, 99),
       build({ id: 'd3', name: 'Vánoční turnaj', date: day(0), courts: 3, cats: ['hrac', 'hraten', 'kreten'] }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], (i) => (i < 5 ? 'hrac' : i < 9 ? 'hraten' : 'kreten'), 3),
     ],
   };

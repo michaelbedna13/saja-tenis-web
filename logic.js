@@ -5,6 +5,39 @@
   const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
   const isPlayed = (m) => Array.isArray(m.sets) && m.sets.length > 0;
   const sideSize = (t) => (t.type === 'double' ? 2 : 1);
+
+  /* Pevné dvojice: dvojice se losuje a počítá jako jeden hráč. Její id jsou id obou hráčů spojená svislítkem. */
+  const fixed = (t) => t.type === 'double' && !!t.pairs;
+  const teamKey = (t, ids) => {
+    const at = (id) => t.players.findIndex((p) => p.id === id);
+    return ids.slice().sort((x, y) => at(x) - at(y)).join('|');
+  };
+  /* Dvojice, které hrají, a potom ty, které už jen mají zápasy (parťák odešel nebo se vyměnil). */
+  function teams(t) {
+    const by = new Map(t.players.map((p) => [p.id, p]));
+    const out = new Map();
+    const add = (ids, active) => {
+      const id = teamKey(t, ids);
+      if (!out.has(id)) out.set(id, { id, active, cat: (by.get(id.split('|')[0]) || {}).cat });
+    };
+    t.players.forEach((p) => {
+      const q = by.get(p.mate);
+      if (q && q !== p && q.mate === p.id && p.active && q.active) add([p.id, q.id], true);
+    });
+    t.matches.forEach((m) => { add(m.a, false); add(m.b, false); });
+    return [...out.values()];
+  }
+  /* Turnaj dvojic převedený na dvouhru. also: dvojice, které v tom kole nemůžou hrát, protože v zápase je jeden z nich. */
+  function collapse(t) {
+    const players = teams(t);
+    const matches = t.matches.map((m) => {
+      const a = teamKey(t, m.a), b = teamKey(t, m.b), on = m.a.concat(m.b);
+      return { ...m, a: [a], b: [b], src: m, also: players.filter((p) => p.active && p.id !== a && p.id !== b && p.id.split('|').some((id) => on.includes(id))).map((p) => p.id) };
+    });
+    return { ...t, type: 'single', pairs: false, players, matches };
+  }
+  const expand = (list) => list.map(({ src, also, ...m }) => (src && isPlayed(src) ? src : { ...m, a: m.a[0].split('|'), b: m.b[0].split('|') }));
+
   const shuffle = (list) => {
     const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -24,7 +57,7 @@
 
   function note(c, m) {
     const all = m.a.concat(m.b);
-    c.busy[m.slot] = (c.busy[m.slot] || []).concat(all);
+    c.busy[m.slot] = (c.busy[m.slot] || []).concat(all, m.also || []);
     c.courts[m.slot] = (c.courts[m.slot] || []).concat(m.court);
     c.lastSlot = Math.max(c.lastSlot, m.slot);
     all.forEach((id) => {
@@ -183,6 +216,7 @@
 
   /* Vrátí odehrané zápasy + nově rozlosovaný zbytek. */
   function plan(t) {
+    if (fixed(t)) return expand(plan(collapse(t)));
     const size = sideSize(t);
     const sets = groups(t).filter((ids) => ids.length >= size * 2);
     const played = t.matches.filter((m) => isPlayed(m) && !m.final);
@@ -203,10 +237,11 @@
     return list.map((m, i) => ({ ...m, slot: from + Math.floor(i / courts), court: i % courts }));
   }
 
-  /* Finále v každé kategorii: ve dvouhře první proti druhému, ve čtyřhře první se čtvrtým proti druhému s třetím.
+  /* Finále v každé kategorii: ve dvouhře a u pevných dvojic první proti druhému, ve čtyřhře se střídáním první se čtvrtým proti druhému s třetím.
      Dva hráči už spolu hráli, ti finále nepotřebují. tie: o postupu rozhodlo jen pořadí v seznamu, skóre je stejné.
      Nejsilnější kategorie jde na řadu poslední. */
   function finals(t) {
+    if (fixed(t)) return expand(finals(collapse(t)));
     const need = sideSize(t) * 2;
     const cats = t.cats && t.cats.length ? t.cats : [null];
     const group = t.matches.filter((m) => isPlayed(m) && !m.final);
@@ -226,6 +261,7 @@
 
   /* Jedno kolo navíc na konec rozpisu. */
   function extraRound(t) {
+    if (fixed(t)) return expand(extraRound(collapse(t)));
     const sets = groups(t);
     const c = context(sets.flat(), t.matches);
     return buildSlot(c, sets, c.lastSlot + 1, t.courts, sideSize(t), () => Infinity);
@@ -262,14 +298,16 @@
   const rate = (r) => (r.played ? (r.win + r.draw / 2) / r.played : 0);
 
   /* Pořadí: body, rozdíl setů (jen když se hraje na víc setů), rozdíl gemů, získané gemy. Úplná shoda = stejné místo.
-     Čísla jsou ze základní části. Odehrané finále určí první místa, v "all" jsou součty i s ním. */
+     U pevných dvojic je řádek jedna dvojice, ids jsou hráči v něm. Čísla jsou ze základní části. Odehrané finále určí první místa, v "all" jsou součty i s ním. */
   function standings(t, cat) {
-    const ids = t.players.filter((p) => !cat || p.cat === cat).map((p) => p.id);
+    if (fixed(t)) return standings(collapse(t), cat);
+    const who = t.players.filter((p) => !cat || p.cat === cat);
+    const ids = who.map((p) => p.id);
     const rows = tally(t.matches.filter((m) => !m.final), ids);
     const all = tally(t.matches, ids);
     const score = (r) => [Math.sign(r.played), r.points, t.sets > 1 ? r.setsFor - r.setsAgainst : 0, r.gamesFor - r.gamesAgainst, r.gamesFor];
     const cmp = (x, y) => { const a = score(x), b = score(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
-    const list = ids.map((id) => ({ id, ...rows[id], all: all[id] })).sort(cmp);
+    const list = who.map(({ id, active }) => ({ id, ids: id.split('|'), active, ...rows[id], all: all[id] })).sort(cmp);
     const f = t.matches.find((m) => m.final && isPlayed(m) && ids.includes(m.a[0]) && outcome(m));
     const won = f ? (outcome(f) > 0 ? f.a : f.b) : [];
     const lost = f ? (outcome(f) > 0 ? f.b : f.a) : [];
@@ -307,7 +345,7 @@
     return out;
   }
 
-  const api = { plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
+  const api = { fixed, teams, teamKey, plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tenis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

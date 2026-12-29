@@ -41,9 +41,9 @@
         tournaments: s.tournaments.map((t) => ({
           id: id(t.id), name: str(t.name), date: re(t.date, /^\d{4}-\d\d-\d\d$/),
           type: t.type === 'double' ? 'double' : 'single', format: t.format === 'count' ? 'count' : 'robin',
-          perPlayer: num(t.perPlayer, 1, 30), courts: num(t.courts, 1, 20), sets: num(t.sets || Math.min(3, mostSets(t.matches)), 1, 3), done: !!t.done,
+          pairs: t.type === 'double' && !!t.pairs, perPlayer: num(t.perPlayer, 1, 30), courts: num(t.courts, 1, 20), sets: num(t.sets || Math.min(3, mostSets(t.matches)), 1, 3), done: !!t.done,
           cats: (t.cats || []).filter((c) => CATS[c]),
-          players: t.players.map((p) => ({ id: pid(p.id), active: !!p.active, cat: CATS[p.cat] ? p.cat : null })),
+          players: t.players.map((p) => ({ id: pid(p.id), active: !!p.active, cat: CATS[p.cat] ? p.cat : null, mate: t.players.some((q) => q.id === p.mate) ? p.mate : null })),
           matches: t.matches.map((m) => ({
             id: id(m.id), slot: num(m.slot, 0, 9999), court: num(m.court, 0, 99), a: m.a.map(pid), b: m.b.map(pid),
             sets: m.sets ? m.sets.map(([x, y]) => [num(x, 0, 99), num(y, 0, 99)]) : null, ...(m.final ? { final: true } : {}),
@@ -103,6 +103,10 @@
   const pct = (r) => (r.played ? Math.round(L.rate(r) * 100) + NB + '%' : '·');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
   const catTag = (c) => (c ? `<span class="cat">${mark(c)}${CATS[c]}</span>` : '');
+  /* id může být i pevná dvojice, viz L.teams */
+  const team = (id) => id.split('|').map(nm).join(' a' + NB);
+  const teamText = (id) => id.split('|').map(name).join(' a' + NB);
+  const dvo = (n) => pl(n, 'dvojice', 'dvojice', 'dvojic');
   const find = (id) => state.tournaments.find((t) => t.id === id);
   const catOf = (t, id) => (t.cats.length ? (t.players.find((p) => p.id === id) || {}).cat : null);
   const same = (a, b) => a.trim().toLocaleLowerCase('cs') === b.trim().toLocaleLowerCase('cs');
@@ -199,20 +203,26 @@
   };
 
   /* ---------- turnaje ---------- */
-  const wonAs = (c, w) => `${w.length > 1 ? 'Vítězové' : 'Vítěz'} ${c ? 'kategorie' + NB + CATS[c] : 'celého turnaje'}`;
+  function wonAs(t, c, w) {
+    const many = w.length > 1;
+    const who = L.fixed(t) ? (many ? 'Vítězné dvojice' : 'Vítězná dvojice') : many ? 'Vítězové' : 'Vítěz';
+    if (c) return `${who} kategorie${NB}${CATS[c]}`;
+    return L.fixed(t) ? `${who} turnaje` : t.type === 'double' ? `${who}, parťáci se${NB}střídali` : `${who} celého turnaje`;
+  }
+  const wonBy = (w) => w.map((r) => esc(teamText(r.id))).join(w[0].ids.length > 1 ? ', ' : ' a' + NB);
   const winnersOf = (t) => (t.cats.length ? t.cats : [null]).map((c) => ({ c, w: L.standings(t, c).filter((r) => r.rank === 1 && r.played) })).filter((x) => x.w.length);
 
+  /* Kolik hráčů nebo pevných dvojic se turnaje účastní, i s těmi, kdo odešli po odehraném zápase. */
+  const field = (t) => (L.fixed(t) ? dvo(L.teams(t).length) : hra(t.players.filter((p) => p.active || t.matches.some((m) => m.a.concat(m.b).includes(p.id))).length));
   function facts(t) {
-    const on = t.players.filter((p) => p.active || t.matches.some((m) => m.a.concat(m.b).includes(p.id))).length;
-    return [date(t.date), t.type === 'double' ? 'čtyřhra' : 'dvouhra', ...(t.sets > 1 ? [`na${NB}${t.sets}${NB}sety`] : []), hra(on)].join(', ');
+    return [date(t.date), t.type === 'double' ? 'čtyřhra' : 'dvouhra', ...(t.sets > 1 ? [`na${NB}${t.sets}${NB}sety`] : []), field(t)].join(', ');
   }
 
   /* Celá věta pod nadpis: kdy, co a kolik lidí hraje. */
   function about(t, more = '') {
     const [y, m, d] = t.date.split('-').map(Number);
     const day = new Date(y, m - 1, d).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/(\d+\.) /, '$1' + NB);
-    const on = t.players.filter((p) => p.active || t.matches.some((x) => x.a.concat(x.b).includes(p.id))).length;
-    return `${day[0].toUpperCase() + day.slice(1)}, ${t.type === 'double' ? 'čtyřhra' : 'dvouhra'}${t.sets > 1 ? ` na${NB}${t.sets}${NB}sety` : ''}, ${hra(on)}${more}.`;
+    return `${day[0].toUpperCase() + day.slice(1)}, ${t.type === 'double' ? 'čtyřhra' : 'dvouhra'}${t.sets > 1 ? ` na${NB}${t.sets}${NB}sety` : ''}${t.type === 'double' && !L.fixed(t) ? ' se' + NB + 'střídáním parťáků' : ''}, ${field(t)}${more}.`;
   }
 
   function home() {
@@ -231,7 +241,7 @@
     /* karta turnaje: název s datem a pod ním vítězové ve stejných sloupcích jako žebříček vedle */
     const line = (x) => {
       const won = x.done ? winnersOf(x) : [];
-      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${wonAs(c, w)}</span></p></li>`).join('');
+      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<p><b>${wonBy(w)}</b><span>${wonAs(x, c, w)}</span></p></li>`).join('');
       return `<li><a class="card" href="#t-${x.id}"><h3>${esc(x.name)}</h3><p>${date(x.date)}</p>${rows ? `<ul class="winners">${rows}</ul>` : `<p class="none">${x.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
     };
     return `${hero}${t ? upNext(t) : ''}
@@ -327,15 +337,16 @@
     else if (t.done || next === Infinity) now = part('Odehrané zápasy', make(slots.filter(last).concat(slots.filter((s) => !last(s)).reverse())), more, tools);
     else {
       const on = new Set(t.matches.filter((m) => m.slot === next).flatMap((m) => m.a.concat(m.b)));
-      const off = active.filter((p) => !on.has(p.id)).map((p) => esc(name(p.id)));
-      now = `<section class="plan slot now"><div class="wrap"><div class="head"><h2>${nowTitle(t, next)}</h2>${tools}</div>${cards(t, shown.filter((m) => m.slot === next).sort((a, b) => a.court - b.court))}${off.length && !last(next) ? `<p class="off">Volno ${off.length > 1 ? 'mají' : 'má'} ${off.join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}.</p>` : ''}</div></section>`;
+      const pairs = L.fixed(t);
+      const off = (pairs ? L.teams(t).filter((p) => p.active) : active).filter((p) => !p.id.split('|').some((id) => on.has(id))).map((p) => esc(teamText(p.id)));
+      now = `<section class="plan slot now"><div class="wrap"><div class="head"><h2>${nowTitle(t, next)}</h2>${tools}</div>${cards(t, shown.filter((m) => m.slot === next).sort((a, b) => a.court - b.court))}${off.length && !last(next) ? `<p class="off">Volno ${pairs || off.length > 1 ? 'mají' : 'má'} ${pairs ? off.join(', ') : off.join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}.</p>` : ''}</div></section>`;
       rest = part('Další kola', make(slots.filter((s) => s > next)), more);
       past = part('Odehraná kola', make(slots.filter((s) => s < next).reverse()));
     }
     const cats = t.cats.length ? t.cats : [null];
     const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
     const head = t.done
-      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${wonAs(c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
+      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
         ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div>` : ''}</div>`);
     return `${head}<div class="split${t.done ? ' over' : ''}${view.show ? ' lit' : ''}" data-view="${view.tab}">
@@ -366,11 +377,10 @@
 
   function standTable(t, c) {
     const plan = {};
-    t.matches.filter((m) => !m.final).forEach((m) => m.a.concat(m.b).forEach((i) => { plan[i] = (plan[i] || 0) + 1; }));
-    const rows = L.standings(t, c).filter((r) => plan[r.id] || t.players.find((p) => p.id === r.id).active);
+    t.matches.filter((m) => !m.final).forEach((m) => (L.fixed(t) ? [L.teamKey(t, m.a), L.teamKey(t, m.b)] : m.a.concat(m.b)).forEach((i) => { plan[i] = (plan[i] || 0) + 1; }));
+    const rows = L.standings(t, c).filter((r) => plan[r.id] || r.active);
     return `<table><thead><tr><th></th><th class="name"><span class="vh">Jméno</span></th><th>Zápasy</th>${t.sets > 1 ? '<th>Sety</th>' : ''}<th>Gemy</th><th>Body</th></tr></thead><tbody>${rows.map((r) => {
-      const gone = !t.players.find((p) => p.id === r.id).active;
-      return `<tr data-r="${r.id}" class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}</i>` : ''}</td><td class="name"><a href="#h-${r.id}">${nm(r.id)}</a>${gone ? ' <span class="soft">(odešel)</span>' : ''}</td><td>${r.played}/${plan[r.id] || 0}</td>${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
+      return `<tr data-r="${r.id}" class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}</i>` : ''}</td><td class="name">${r.ids.map((id) => `<a href="#h-${id}">${nm(id)}</a>`).join(' a' + NB)}${r.active ? '' : ` <span class="soft">(${r.ids.length > 1 ? 'už nehrají' : 'odešel'})</span>`}</td><td>${r.played}/${plan[r.id] || 0}</td>${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -381,17 +391,28 @@
   }
   function newDraft() {
     const last = state.tournaments.slice().sort(byDate)[0] || {};
-    return { id: null, name: '', date: today(), courts: last.courts || 2, type: last.type || 'single', format: last.format || 'robin', perPlayer: last.perPlayer || 3, sets: last.sets || 1, cats: (last.cats || []).slice(), players: [], text: '' };
+    const four = state.tournaments.filter((t) => t.type === 'double').sort(byDate)[0];
+    return { id: null, name: '', date: today(), courts: last.courts || 2, type: last.type || 'single', pairs: four ? four.pairs : true, format: last.format || 'robin', perPlayer: last.perPlayer || 3, sets: last.sets || 1, cats: (last.cats || []).slice(), players: [], text: '' };
   }
   const editDraft = (t) => ({ ...JSON.parse(JSON.stringify({ ...t, matches: undefined })), players: t.players.filter((p) => p.active).map((p) => ({ ...p })), text: '' });
+  /* Pevné dvojice v rozepsaném formuláři. */
+  const draftTeams = () => L.teams({ ...draft, matches: [], players: draft.players.map((p) => ({ ...p, active: true })) });
+  const inDraft = (id) => draft.players.find((p) => p.id === id);
+  function join(a, b) {
+    const x = inDraft(a), y = inDraft(b);
+    x.mate = b; y.mate = a;
+    if (x.cat !== y.cat) x.cat = y.cat = x.cat && y.cat ? null : x.cat || y.cat;
+  }
+  const split = (id) => draft.players.forEach((p) => { if (p.id === id || p.mate === id) p.mate = null; });
   const catFor = (id) => { const c = lastCat(id); return draft.cats.includes(c) ? c : null; };
 
   function merged() {
     const old = draft.id ? find(draft.id) : null;
-    const { text, ...d } = draft;
-    const t = { ...d, done: false, matches: old ? old.matches : [], players: d.players.map((p) => ({ ...p, active: true })) };
-    if (old) old.players.forEach((p) => { if (!t.players.some((x) => x.id === p.id) && old.matches.some((m) => L.isPlayed(m) && m.a.concat(m.b).includes(p.id))) t.players.push({ ...p, active: false }); });
-    if (t.type === 'double') t.format = 'count';
+    const { text, lone, ...d } = draft;
+    const mates = L.fixed(d) ? new Set(draftTeams().flatMap((p) => p.id.split('|'))) : new Set();
+    const t = { ...d, done: false, matches: old ? old.matches : [], pairs: L.fixed(d), players: d.players.map((p) => ({ ...p, mate: mates.has(p.id) ? p.mate : null, active: true })) };
+    if (old) old.players.forEach((p) => { if (!t.players.some((x) => x.id === p.id) && old.matches.some((m) => L.isPlayed(m) && m.a.concat(m.b).includes(p.id))) t.players.push({ ...p, mate: null, active: false }); });
+    if (t.type === 'double' && !t.pairs) t.format = 'count';
     return t;
   }
   function problem(t) {
@@ -401,14 +422,19 @@
     const most = mostSets(t.matches.filter((m) => !m.final));
     if (most > t.sets) return `V některém zápase už jsou zapsané ${most} sety, na míň to nejde přepnout.`;
     if (act.length < need) return `Přidej aspoň ${need} hráče${need === 4 ? ' na čtyřhru' : ''}.`;
+    const pairs = L.fixed(t);
+    const units = pairs ? L.teams(t).filter((p) => p.active) : act;
+    const alone = pairs ? act.length - units.length * 2 : 0;
+    if (alone) return alone === 1 ? `${name(act.find((p) => !p.mate).id)} nemá do dvojice nikoho.` : `Vytvoř dvojice, bez parťáka ${alone < 5 ? 'jsou' : 'je'} ${hra(alone)}.`;
     if (t.cats.length) {
-      const no = act.filter((p) => !t.cats.includes(p.cat));
-      if (no.length) return no.length > 3 ? `Vyber kategorii ještě u ${no.length} hráčů.` : `Vyber kategorii: ${no.map((p) => name(p.id)).join(', ')}.`;
-      for (const c of t.cats) { const n = act.filter((p) => p.cat === c).length; if (n < need) return `V kategorii ${CATS[c]} ${n ? (n > 1 && n < 5 ? 'jsou ' : 'je ') + hra(n) : 'nikdo není'}, potřeba jsou aspoň ${need}.`; }
+      const no = units.filter((p) => !t.cats.includes(p.cat));
+      const min = pairs ? 2 : need;
+      if (no.length) return no.length > (pairs ? 1 : 3) ? `Vyber kategorii ještě u${NB}${no.length} ${pairs ? 'dvojic' : 'hráčů'}.` : `Vyber kategorii: ${no.map((p) => teamText(p.id)).join(', ')}.`;
+      for (const c of t.cats) { const n = units.filter((p) => p.cat === c).length; if (n < min) return `V kategorii ${CATS[c]} ${n ? (n > 1 && n < 5 ? 'jsou ' : 'je ') + (pairs ? dvo(n) : hra(n)) : 'nikdo není'}, potřeba jsou aspoň ${min}.`; }
     }
     return '';
   }
-  const planKey = (t) => JSON.stringify([t.type, t.format, t.perPlayer, t.courts, t.cats, t.players.map((p) => [p.id, p.active, t.cats.length ? p.cat : 0]).sort()]);
+  const planKey = (t) => JSON.stringify([t.type, !!t.pairs, t.format, t.perPlayer, t.courts, t.cats, t.players.map((p) => [p.id, p.active, t.cats.length ? p.cat : 0, p.mate || 0]).sort()]);
 
   function form() {
     const d = draft;
@@ -418,21 +444,29 @@
     const step = (key, lo, hi, by) => `<div class="step"><button type="button" id="m-${key}" data-do="step" data-k="${key}" data-v="${-by}" aria-label="Méně"${d[key] <= lo ? ' disabled' : ''}>−</button><output>${d[key]}</output><button type="button" id="p-${key}" data-do="step" data-k="${key}" data-v="${by}" aria-label="Více"${d[key] >= hi ? ' disabled' : ''}>+</button></div>`;
     const rest = state.players.filter((p) => !d.players.some((x) => x.id === p.id)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const full = d.players.length >= MAX_PLAYERS;
+    const pairs = L.fixed(d);
+    const duos = pairs ? draftTeams() : [];
+    const alone = pairs ? d.players.filter((p) => !duos.some((x) => x.id.split('|').includes(p.id))) : [];
+    const cats = (p) => (d.cats.length ? `<div class="seg${d.cats.includes(p.cat) ? '' : ' todo'}">${d.cats.map((c) => `<button type="button" id="c-${p.id}-${c}" data-do="cat" data-id="${p.id}" data-v="${c}" aria-pressed="${p.cat === c}">${CATS[c]}</button>`).join('')}</div>` : '');
+    const off = (p) => `<button type="button" class="x" data-do="unpick" data-id="${p.id}" aria-label="Odebrat ${esc(name(p.id))}">×</button>`;
+    const people = !pairs ? `<ul class="picked">${d.players.map((p) => `<li><b>${esc(name(p.id))}</b>${cats(p)}${off(p)}</li>`).join('')}</ul>`
+      : `${alone.length ? `<p class="ask-pair">${alone.length > 1 ? `Klepni na dva hráče, kteří hrají spolu, nebo dvojice vylosuj.` : 'Přidej ještě jednoho hráče do dvojice.'}</p><ul class="lone">${alone.map((p) => `<li><button type="button" id="l-${p.id}" data-do="mate" data-id="${p.id}" aria-pressed="${d.lone === p.id}">${esc(name(p.id))}</button>${off(p)}</li>`).join('')}</ul>${alone.length > 1 ? `<button type="button" class="btn ghost" data-do="drawpairs">Vylosovat dvojice</button>` : ''}` : ''}
+        ${duos.length ? `<ul class="picked duos">${duos.map((p) => `<li><b>${esc(teamText(p.id))}</b><button type="button" class="link" data-do="splitpair" data-id="${p.id}" aria-label="Rozdělit dvojici ${esc(teamText(p.id))}">Rozdělit</button>${cats(p)}</li>`).join('')}</ul>` : ''}`;
     return `${top(`<h1>${old ? 'Upravit turnaj' : 'Nový turnaj'}</h1>`, 'sit')}<div class="wrap"><form id="tf" novalidate><div class="setup"><div>
       <fieldset class="card"><legend>Turnaj</legend><div class="grid"><div class="field full"><label for="f-name">Název</label><input id="f-name" data-k="name" maxlength="60" value="${esc(d.name)}" placeholder="Turnaj ${date(d.date || today())}"></div>
       <div class="field full"><label for="f-date">Datum</label><input id="f-date" data-k="date" type="date" value="${esc(d.date)}"></div>
         <div class="field full"><span class="lab">Typ</span>${seg('type', [['single', 'Dvouhra'], ['double', 'Čtyřhra']], locked)}</div>
+        ${d.type === 'double' ? `<div class="field full"><span class="lab">Parťáci</span>${seg('pairs', [['true', 'Pevné dvojice'], ['false', 'Střídat']], locked)}<p class="note">${pairs ? `Dvojice hraje spolu celý turnaj a${NB}body má společné.` : `Parťáci se po každém zápase střídají, body sbírá každý sám za sebe.`}</p></div>` : ''}
         <div class="field full"><span class="lab">Kategorie</span>${seg('cats', [['0', 'Žádné'], ['2', '2'], ['3', '3']])}</div>
-        ${d.type === 'single' ? `<div class="field full"><span class="lab">Losování</span>${seg('format', [['robin', 'Každý s' + NB + 'každým'], ['count', 'Počet zápasů']])}</div>` : ''}
+        ${d.type === 'single' || pairs ? `<div class="field full"><span class="lab">Losování</span>${seg('format', [['robin', 'Každý s' + NB + 'každým'], ['count', 'Počet zápasů']])}</div>` : ''}
         <div class="field full"><span class="lab">Hraje se na</span>${seg('sets', [['1', 'Gemy'], ['2', '2' + NB + 'sety'], ['3', '3' + NB + 'sety']])}</div>
-        ${d.type === 'double' || d.format === 'count' ? `<div class="field full"><span class="lab">Zápasů na hráče</span>${step('perPlayer', 1, 19, 1)}</div>` : ''}
+        ${(d.type === 'double' && !pairs) || d.format === 'count' ? `<div class="field full"><span class="lab">Zápasů na ${pairs ? 'dvojici' : 'hráče'}</span>${step('perPlayer', 1, 19, 1)}</div>` : ''}
         <div class="field full"><span class="lab">Kurty</span>${step('courts', 1, 8, 1)}</div></div>
-        ${d.type === 'double' ? `<p class="note">Parťáci se po každém zápase střídají, body sbírá každý sám za sebe.</p>` : ''}
         ${d.cats.length ? `<p class="note">${d.cats.map((c) => CATS[c]).join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}. Každá kategorie hraje mezi sebou a${NB}má vlastní pořadí, o${NB}kurty se dělí.</p>` : ''}</fieldset></div>
       <fieldset class="card"><legend>Hráči, ${d.players.length} z${NB}${MAX_PLAYERS}</legend>
         <div class="add"><div class="field"><label for="f-text">Přidej jméno, víc jmen odděl čárkou</label><input id="f-text" data-k="text" placeholder="Aleš, Bohouš" autocomplete="off" enterkeyhint="done" value="${esc(d.text)}"${full ? ' disabled' : ''}></div><button type="button" class="btn ghost" data-do="addname"${full ? ' disabled' : ''}>Přidat</button></div>
         ${rest.length ? `<div class="chips">${rest.map((p) => `<button type="button" class="chip" data-do="pick" data-id="${p.id}"${full ? ' disabled' : ''}>+${NB}${esc(p.name)}</button>`).join('')}</div>` : ''}
-        <ul class="picked">${d.players.map((p) => `<li><b>${esc(name(p.id))}</b>${d.cats.length ? `<div class="seg${d.cats.includes(p.cat) ? '' : ' todo'}">${d.cats.map((c) => `<button type="button" id="c-${p.id}-${c}" data-do="cat" data-id="${p.id}" data-v="${c}" aria-pressed="${p.cat === c}">${CATS[c]}</button>`).join('')}</div>` : ''}<button type="button" class="x" data-do="unpick" data-id="${p.id}" aria-label="Odebrat ${esc(name(p.id))}">×</button></li>`).join('')}</ul></fieldset></div>
+        ${people}</fieldset></div>
       <div class="sum"><p id="sum"></p><button class="btn" id="save">${old ? 'Uložit změny' : 'Rozlosovat'}</button></div></form></div>`;
   }
   function summary() {
@@ -495,17 +529,19 @@
       const cats = t.cats.length ? t.cats : [null];
       cats.filter((c) => !f.cat || c === f.cat).forEach((c) => {
         const s = L.standings(t, c);
-        s.filter((r) => r.played).forEach((r) => out.push({ t, c, r, of: s.filter((x) => x.played).length }));
+        s.filter((r) => r.played).forEach((r) => r.ids.forEach((id) => out.push({ t, c, r: { ...r, id }, of: s.filter((x) => x.played).length })));
       });
     });
     return out;
   }
   function totals(f) {
     const by = {};
+    const seen = new Set(); /* kdo v turnaji vystřídal parťáka, má v něm dva řádky */
     entries(f).forEach(({ t, r }) => {
       const x = by[r.id] || (by[r.id] = { id: r.id, tours: 0, titles: 0, played: 0, win: 0, draw: 0, loss: 0, setsFor: 0, setsAgainst: 0, gamesFor: 0, gamesAgainst: 0, points: 0 });
       ['played', 'win', 'draw', 'loss', 'setsFor', 'setsAgainst', 'gamesFor', 'gamesAgainst', 'points'].forEach((k) => { x[k] += r.all[k]; });
-      x.tours++;
+      if (!seen.has(t.id + ' ' + r.id)) x.tours++;
+      seen.add(t.id + ' ' + r.id);
       if (t.done && r.rank === 1) x.titles++;
     });
     return Object.values(by).map((x) => ({ ...x, rate: L.rate(x), games: x.gamesFor - x.gamesAgainst }));
@@ -587,27 +623,31 @@
   /* ---------- dialogy ---------- */
   function openMatch(t, m) {
     const isNew = !m;
-    const act = t.players.filter((p) => p.active).map((p) => p.id);
-    const size = L.sideSize(t);
-    if (isNew) m = { id: null, slot: slotsOf(t), court: 0, a: act.slice(0, size), b: act.slice(size, size * 2), sets: null };
+    const pairs = L.fixed(t);
+    const units = pairs ? L.teams(t) : t.players;
+    const act = units.filter((p) => p.active).map((p) => p.id);
+    const size = pairs ? 1 : L.sideSize(t);
+    const as = (s) => (pairs ? [L.teamKey(t, s)] : s);
+    const people = (s) => s.flatMap((id) => id.split('|'));
+    if (isNew) m = { id: null, slot: slotsOf(t), court: 0, a: people(act.slice(0, size)), b: people(act.slice(size, size * 2)), sets: null };
     if (isNew && act.length < size * 2) { toast('Nejdřív přidej hráče.', false); return; }
     box = { kind: 'match', t, m, isNew };
-    const ids = t.players.map((p) => p.id).filter((id) => act.includes(id) || m.a.concat(m.b).includes(id));
-    const who = (key, i, cur) => `<select id="d-${key}${i}" aria-label="Hráč">${ids.map((id) => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(name(id))}</option>`).join('')}</select>`;
+    const ids = units.map((p) => p.id).filter((id) => act.includes(id) || as(m.a).concat(as(m.b)).includes(id));
+    const who = (key, i, cur) => `<select id="d-${key}${i}" aria-label="${pairs ? 'Dvojice' : 'Hráč'}">${ids.map((id) => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(teamText(id))}</option>`).join('')}</select>`;
     const sets = m.sets || [];
     const n = Math.max(m.final && t.sets === 2 ? 3 : t.sets, sets.length); /* finále nesmí skončit 1:1 na sety */
     const label = (i) => (n > 1 ? `${i + 1}. set` : 'gemy');
     const slots = Math.max(slotsOf(t), m.slot + 1) + (isNew ? 0 : 1);
-    const edit = `<div class="grid">${m.a.map((id, i) => who('a', i, id)).join('')}${m.b.map((id, i) => who('b', i, id)).join('')}
+    const edit = `<div class="grid${pairs ? ' duo-pick' : ''}">${as(m.a).map((id, i) => who('a', i, id)).join('')}${as(m.b).map((id, i) => who('b', i, id)).join('')}
       <select id="d-slot" aria-label="Kolo">${Array.from({ length: slots }, (_, i) => `<option value="${i}"${i === m.slot ? ' selected' : ''}>${kolo(i)}</option>`).join('')}</select>
       <select id="d-court" aria-label="Kurt">${Array.from({ length: Math.max(t.courts, m.court + 1) }, (_, i) => `<option value="${i}"${i === m.court ? ' selected' : ''}>Kurt ${i + 1}</option>`).join('')}</select></div>`;
-    const side = (s) => `<div>${s.map((id) => esc(name(id))).join('<br>')}</div>`;
-    dlg.innerHTML = isNew ? `<form method="dialog" id="df"><h2>Přidat zápas</h2><p class="soft" style="margin-top:4px">${size === 2 ? 'První dvojice proti druhé.' : 'Kdo proti komu, kdy a' + NB + 'kde.'}</p>${edit.replace('class="grid"', 'class="grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:16px"')}<p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn">Přidat</button></div></form>`
+    const side = (s) => `<div>${s.map((id) => `<span>${esc(name(id))}</span>`).join('')}</div>`;
+    dlg.innerHTML = isNew ? `<form method="dialog" id="df"><h2>Přidat zápas</h2><p class="soft" style="margin-top:4px">${size === 2 ? 'První dvojice proti druhé.' : 'Kdo proti komu, kdy a' + NB + 'kde.'}</p>${edit}<p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn">Přidat</button></div></form>`
       : `<form method="dialog" id="df"><h2>${round(t, m.slot)}, kurt ${m.court + 1}</h2><div class="score"><div class="names">${side(m.a)}${side(m.b)}</div>
       ${Array.from({ length: n }, (_, i) => `<div class="set">${n > 1 ? `<span>${label(i)}</span>` : ''}<input id="d-x${i}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${label(i)}, ${esc(m.a.map(name).join(' a '))}" value="${sets[i] ? sets[i][0] : ''}"><input id="d-y${i}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${label(i)}, ${esc(m.b.map(name).join(' a '))}" value="${sets[i] ? sets[i][1] : ''}"></div>`).join('')}</div>
       <p class="err" id="derr" role="alert" hidden></p>
       <div class="end"><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn">Uložit výsledek</button></div>
-      <details><summary>Změnit hráče, kolo nebo kurt</summary>${edit}<div class="row"><button type="button" class="btn ghost" data-do="moved">Uložit změnu</button><button type="button" class="link" data-do="delmatch">Smazat zápas</button></div></details>
+      <details><summary>Změnit ${pairs ? 'dvojice' : 'hráče'}, kolo nebo kurt</summary>${edit}<div class="row"><button type="button" class="btn ghost" data-do="moved">Uložit změnu</button><button type="button" class="link" data-do="delmatch">Smazat zápas</button></div></details>
       ${sets.length ? '<button type="button" class="link" data-do="clearscore">Smazat výsledek</button>' : ''}</form>`;
     dlg.showModal();
     const f = $('d-x0');
@@ -617,8 +657,8 @@
   /* Zapíše do zápasu to, co je v rozbalených výběrech. Vrátí text chyby. */
   function readMatch() {
     const { t, m } = box;
-    const pick = (k, s) => s.map((_, i) => $('d-' + k + i).value);
-    const next = { slot: Number($('d-slot').value), court: Number($('d-court').value), a: pick('a', m.a), b: pick('b', m.b) };
+    const pick = (k) => [0, 1].flatMap((i) => ($('d-' + k + i) ? $('d-' + k + i).value.split('|') : []));
+    const next = { slot: Number($('d-slot').value), court: Number($('d-court').value), a: pick('a'), b: pick('b') };
     const all = next.a.concat(next.b);
     if (new Set(all).size < all.length) return { err: 'Stejný hráč je v zápase dvakrát.' };
     for (const o of t.matches) {
@@ -711,9 +751,9 @@
       const list = L.finals(t).reverse();
       const ties = list.filter((f) => f.tie);
       const without = t.cats.filter((c) => !list.some((f) => f.cat === c));
-      openText('final', 'Připravit finále', `<ul class="duel">${list.map((f) => `<li>${catTag(f.cat)}<p>${f.a.map(nm).join(' a ')} <span>proti</span> ${f.b.map(nm).join(' a ')}</p></li>`).join('')}</ul>
+      openText('final', 'Připravit finále', `<ul class="duel">${list.map((f) => `<li>${catTag(f.cat)}<p>${f.a.map(nm).join(' a' + NB)}${f.a.length > 1 ? '<br>' : ''} <span>proti</span> ${f.b.map(nm).join(' a' + NB)}</p></li>`).join('')}</ul>
         ${without.length ? `<p class="note">Bez finále: ${without.map((c) => CATS[c]).join(', ')}. Je tam málo hráčů, nebo ještě nehráli.</p>` : ''}
-        ${ties.map((f) => `<p class="note">${f.tie.map((id) => esc(name(id))).join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')} mají stejné skóre. Hráče ve finále změníš klepnutím na zápas.</p>`).join('')}
+        ${ties.map((f) => `<p class="note">${f.tie.map((id) => esc(teamText(id))).join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')} mají stejné skóre. ${L.fixed(t) ? 'Dvojice' : 'Hráče'} ve finále změníš klepnutím na zápas.</p>`).join('')}
         ${left ? `<p class="note strong">Základní část tím skončí a${NB}${pl(left, 'nedohraný zápas', 'nedohrané zápasy', 'nedohraných zápasů')} se zruší.</p>` : ''}`, 'Připravit finále');
     },
     finish() {
@@ -743,14 +783,34 @@
       if (k === 'cats') {
         draft.cats = CAT_SETS[v].slice();
         draft.players.forEach((p) => { if (!draft.cats.includes(p.cat)) p.cat = catFor(p.id); });
-      } else draft[k] = k === 'sets' ? Number(v) : v;
+        draftTeams().forEach((p) => join(...p.id.split('|')));
+      } else draft[k] = k === 'sets' ? Number(v) : k === 'pairs' ? v === 'true' : v;
       render();
     },
     step(b) { const lim = { perPlayer: [1, 19], courts: [1, 8] }[b.dataset.k]; draft[b.dataset.k] = Math.min(lim[1], Math.max(lim[0], draft[b.dataset.k] + Number(b.dataset.v))); render(); },
     addname() { addNames(); render(); $('f-text').focus(); },
     pick(b) { draft.players.push({ id: b.dataset.id, cat: catFor(b.dataset.id) }); render(); },
-    unpick(b) { draft.players = draft.players.filter((p) => p.id !== b.dataset.id); render(); },
-    cat(b) { draft.players.find((p) => p.id === b.dataset.id).cat = b.dataset.v; render(); },
+    unpick(b) { split(b.dataset.id); draft.lone = null; draft.players = draft.players.filter((p) => p.id !== b.dataset.id); render(); },
+    cat(b) { b.dataset.id.split('|').forEach((id) => { inDraft(id).cat = b.dataset.v; }); render(); },
+    mate(b) {
+      const { id } = b.dataset;
+      if (draft.lone && draft.lone !== id && inDraft(draft.lone)) { join(draft.lone, id); draft.lone = null; } else draft.lone = draft.lone === id ? null : id;
+      render();
+    },
+    splitpair(b) { split(b.dataset.id.split('|')[0]); render(); },
+    /* Losuje hlavně uvnitř kategorií, do smíšené dvojice jdou až ti, kdo zbyli. */
+    drawpairs() {
+      const taken = draftTeams().flatMap((p) => p.id.split('|'));
+      const rest = draft.players.filter((p) => !taken.includes(p.id)).map((p) => ({ p, r: Math.random() })).sort((x, y) => x.r - y.r).map(({ p }) => p);
+      const left = [...draft.cats, null].flatMap((c) => {
+        const g = rest.filter((p) => (draft.cats.includes(p.cat) ? p.cat : null) === c);
+        while (g.length > 1) join(g.pop().id, g.pop().id);
+        return g;
+      });
+      while (left.length > 1) join(left.pop().id, left.pop().id);
+      draft.lone = null;
+      render();
+    },
     rename(b) { openText('rename', 'Přejmenovat hráče', `<input id="d-name" maxlength="60" aria-label="Jméno" value="${esc(name(b.dataset.id))}">`, 'Přejmenovat'); box.id = b.dataset.id; },
     delplayer(b) { change(() => { state.players = state.players.filter((p) => p.id !== b.dataset.id); }); go('hraci'); toast('Hráč smazán'); },
     export() {
