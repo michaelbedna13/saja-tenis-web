@@ -1026,6 +1026,8 @@
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'f-text') { e.preventDefault(); act.addname(); } });
   document.addEventListener('submit', (e) => { e.preventDefault(); if (/^[lc]f$/.test(e.target.id)) submitAccess(e.target); else if (e.target.id === 'tf') saveForm(); else submitDialog(); });
+  /* iPhone zákaz přibližování v hlavičce stránky nebere, proto se gesto zastaví tady */
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
   $('rok').textContent = new Date().getFullYear();
 
   /* Lom světla na okraji skleněné lišty. SVG filtr na pozadí umí jen Chromium, jinde zůstává rozostření z CSS. */
