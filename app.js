@@ -83,22 +83,32 @@
   const name = (id) => (state.players.find((p) => p.id === id) || { name: '?' }).name;
   /* Jméno do nadpisů: dlouhá slova dostanou menší stupeň, aby se nelámala uprostřed. */
   const nm = (id) => `<b${name(id).split(/\s+/).some((w) => w.length > 10) ? ' class="long"' : ''}>${esc(name(id))}</b>`;
-  /* Kresby kategorií: Hráč trefuje, Hratén má míček pod raketou, Kretén má v raketě díru. Nakreslí se jen při prvním zobrazení. */
-  const SKETCH = {
-    hrac: '<path d="M71 17c13-9 28-8 35 2 7 11 2 27-11 36s-28 8-35-2c-7-11-2-27 11-36Z"/><path d="M66 27c10 9 21 20 30 28M76 15c9 8 20 19 29 27M89 11c6 6 13 13 19 19M60 40c7 7 13 13 20 18M99 13c-10 13-24 29-36 41M108 23c-8 12-19 25-30 35M85 12c-8 9-18 20-26 30"/><path d="M61 54c-3 6-6 9-11 13M70 60c-6 3-10 6-14 12M50 67l6 5L25 107c-2 2-5 2-7 0s-2-4 0-6l32-34ZM43 75l6 5M37 82l6 5"/><path d="M22 28c4-6 13-6 17 0 4 7 0 15-8 16-8 0-13-9-9-16ZM24 41c4-3 6-9 4-15M8 18c3 1 5 3 7 5M6 34h8M22 9c1 3 2 5 2 8"/>',
-    hraten: '<path d="M71 17c13-9 28-8 35 2 7 11 2 27-11 36s-28 8-35-2c-7-11-2-27 11-36Z"/><path d="M66 27c10 9 21 20 30 28M76 15c9 8 20 19 29 27M89 11c6 6 13 13 19 19M60 40c7 7 13 13 20 18M99 13c-10 13-24 29-36 41M108 23c-8 12-19 25-30 35M85 12c-8 9-18 20-26 30"/><path d="M61 54c-3 6-6 9-11 13M70 60c-6 3-10 6-14 12M50 67l6 5L25 107c-2 2-5 2-7 0s-2-4 0-6l32-34ZM43 75l6 5M37 82l6 5"/><path d="M84 92c4-7 14-7 18 0 4 8-1 16-9 16-8 1-13-8-9-16ZM86 105c5-3 7-9 5-16M70 110c14 3 34 3 46 0"/>',
-    kreten: '<path d="M71 17c13-9 28-8 35 2 7 11 2 27-11 36s-28 8-35-2c-7-11-2-27 11-36Z"/><path d="M66 27c4 4 8 7 11 11M76 15c4 4 7 7 11 10M99 13c-3 4-6 8-9 11M108 23c-4 5-7 9-11 14M96 55c-3-3-6-6-9-8M60 40c5 5 9 9 14 13M85 12c-6 7-12 14-17 21M78 58c4-4 7-7 10-11M77 38l3-5 5 3 3-6 5 5-3 5 5 5-7 2-1 6-5-4-5 1Z"/><path d="M61 54c-3 6-6 9-11 13M70 60c-6 3-10 6-14 12M50 67l6 5L25 107c-2 2-5 2-7 0s-2-4 0-6l32-34ZM43 75l6 5M37 82l6 5"/><path d="M96 84c4-6 13-6 17 0 4 7-1 15-9 15-8 1-12-8-8-15ZM98 96c5-3 6-8 5-14M93 73c-2-4-3-7-3-11M103 74c0-3 0-5 1-8"/>',
+  /* Ikony v jednom stylu: plné tvary, detaily proříznuté. */
+  const ICON = {
+    tisk: '<path d="M7 3h10v4H7zM4 8.500h16a2 2 0 0 1 2 2V17h-4v-3H6v3H2v-6.500a2 2 0 0 1 2-2ZM8 15.500h8V21H8z"/>',
+    upravit: '<path d="m15.500 3.500 5 5L8.500 20.500 2.500 21.500l1-6zM14 5"/>',
+    plus: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
+    pohar: '<path d="M6.500 3h11v1.500H22c0 5-2 7.500-5.500 8-.8 1.700-1.800 2.600-3 3V18H17v3H7v-3h3.500v-2.500c-1.200-.4-2.200-1.300-3-3C4 12 2 9.500 2 4.500h4.500zm0 3.500H4.300c.3 1.700 1 2.900 2.500 3.500-.2-1.100-.3-2.200-.3-3.500Zm11 0c0 1.300-.1 2.400-.3 3.500 1.500-.6 2.200-1.800 2.500-3.500z"/>',
+    vpred: '<path d="M2 4.500 11 12l-9 7.500zM11.500 4.500l7 6V4.500H22v15h-3.500v-6l-7 6z"/>',
+    stahnout: '<path d="M10 3h4v7h5l-7 7-7-7h5zM3 18.500h18V22H3z"/>',
+    nahrat: '<path d="M10 17h4v-7h5l-7-7-7 7h5zM3 18.500h18V22H3z"/>',
+    kopirovat: '<path d="M8 2h12a2 2 0 0 1 2 2v12h-4V6H8zM4 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10c0-1.100.9-2 2-2Z"/>',
   };
-  let drawn = 0;
-  const sketch = (c) => {
-    if (!drawn) drawn = Date.now();
-    return `<svg class="sketch${!calm.matches && Date.now() - drawn < 1500 ? ' draw' : ''}" viewBox="0 0 120 120" aria-hidden="true">${SKETCH[c].replace(/<path/g, '<path pathLength="1"')}</svg>`;
+  const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  /* Značka kategorie: Hráč má raketu vypletenou, Hratén napůl, Kretén prázdnou a zlomenou. */
+  const MARK = {
+    hrac: '<path d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600V23H8.200v-8.100c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Z"/>',
+    hraten: '<path fill-rule="evenodd" d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600V23H8.200v-8.100c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Zm0 2.600C7.600 4.100 6.200 6 6.200 8.300h7.600C13.800 6 12.400 4.100 10 4.100Z"/>',
+    kreten: '<path fill-rule="evenodd" d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600v2.300l-3.600 1.600v-3.900c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Zm0 2.600C7.600 4.100 6.200 6 6.200 8.300s1.400 4.200 3.800 4.200 3.800-1.900 3.800-4.200S12.400 4.100 10 4.100ZM10.500 20l3.500-1.600L16.500 23h-4z"/>',
   };
+  const mark = (c) => `<svg class="mark" viewBox="0 0 20 24" aria-hidden="true">${MARK[c]}</svg>`;
+  const FIG = { hrac: 'kat-H', hraten: 'kat-S', kreten: 'kat-K' };
+  const sketch = (c) => `<img class="sketch" src="img/${FIG[c]}.svg" alt="" width="176" height="186">`;
   /* Hlavička stránky na světlé ploše. */
-  const top = (html) => `<div class="ti"><div class="wrap">${html}</div></div>`;
+  const top = (html, art) => `<div class="ti${art ? ' art ' + art : ''}"><div class="wrap">${html}${art ? `<img src="img/${art}.svg" alt="">` : ''}</div></div>`;
   const pct = (r) => (r.played ? Math.round(L.rate(r) * 100) + NB + '%' : '·');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
-  const catTag = (c) => (c ? `<span class="cat">${CATS[c]}</span>` : '');
+  const catTag = (c) => (c ? `<span class="cat">${mark(c)}${CATS[c]}</span>` : '');
   const find = (id) => state.tournaments.find((t) => t.id === id);
   const catOf = (t, id) => (t.cats.length ? (t.players.find((p) => p.id === id) || {}).cat : null);
   const same = (a, b) => a.trim().toLocaleLowerCase('cs') === b.trim().toLocaleLowerCase('cs');
@@ -220,7 +230,7 @@
     const say = t ? (left ? `Odehráno je ${t.matches.length - left} z${NB}${t.matches.length} zápasů.` : admin ? (!hasFinal(t) && L.finals(t).length ? 'Základní část je odehraná. Připrav finále, nebo turnaj ukonči.' : 'Všechno je odehrané, zbývá turnaj ukončit.') : 'Všechno je odehrané, čeká se na vyhlášení.')
       : !admin ? 'Až správce založí turnaj, uvidíš tu rozpis i' + NB + 'výsledky.'
       : done.length ? 'Zadej hráče a' + NB + 'kurty, zápasy se rozlosují samy.' : 'Zadej hráče a' + NB + 'kurty. Zápasy se rozlosují samy, ty jen zapisuješ výsledky.';
-    const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
+    const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">${ico('plus')}Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
     const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje')}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
       ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div></div>`;
     const line = (x) => `<li><a href="#t-${x.id}"><div><h3>${esc(x.name)}</h3><p>${date(x.date)}</p></div>
@@ -306,8 +316,8 @@
     const slots = Array.from({ length: slotsOf(t) }, (_, i) => i);
     const last = (s) => t.matches.some((m) => m.slot === s && m.final);
     const opts = `<option value="">Všechny zápasy</option>${t.cats.map((c) => `<option value="${c}">Kategorie ${CATS[c]}</option>`).join('')}${t.players.map((p) => [p.id, name(p.id)]).sort((a, b) => a[1].localeCompare(b[1], 'cs')).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}`;
-    const tools = `<div class="row"><select id="show" data-view-key="show" aria-label="Které zápasy zobrazit">${opts}</select>${shown.length && !DEMO ? '<button class="link" data-do="print">Vytisknout</button>' : ''}</div>`;
-    const more = t.done || !admin || fin ? '' : `<div class="row more"><button class="link" data-do="round">Přidat kolo</button><button class="link" data-do="newmatch">Přidat zápas</button>${canFinal && next !== Infinity ? '<button class="link" data-do="final">Přeskočit na finále</button>' : ''}</div>`;
+    const tools = `<div class="row"><select id="show" data-view-key="show" aria-label="Které zápasy zobrazit">${opts}</select>${shown.length && !DEMO ? '<button class="link" data-do="print">' + ico('tisk') + 'Vytisknout</button>' : ''}</div>`;
+    const more = t.done || !admin || fin ? '' : `<div class="row more"><button class="link" data-do="round">${ico('plus')}Přidat kolo</button><button class="link" data-do="newmatch">${ico('plus')}Přidat zápas</button>${canFinal && next !== Infinity ? '<button class="link" data-do="final">' + ico('vpred') + 'Přeskočit na finále</button>' : ''}</div>`;
     const part = (h, list, extra = '', head = '') => (list.length || extra ? `<section class="plan"><div class="wrap"><div class="head"><h2>${h}</h2>${head}</div>${list.length ? `<div class="rounds">${list.join('')}</div>` : ''}${extra}</div></section>` : '');
     const make = (list) => list.map(slotCard).filter(Boolean);
     let now = '';
@@ -328,7 +338,7 @@
     const head = t.done
       ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${c ? CATS[c] : w.length > 1 ? 'Vítězové' : 'Vítěz'}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
-        ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">Upravit turnaj</a></div>` : ''}</div>`);
+        ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div>` : ''}</div>`);
     return `${head}<div class="split${t.done ? ' over' : ''}${view.show ? ' lit' : ''}" data-view="${view.tab}">
       <div class="wrap"><div class="tabs seg">${[['rozpis', 'Rozpis'], ['poradi', 'Pořadí']].map(([k, l]) => `<button data-do="tab" data-v="${k}" aria-pressed="${view.tab === k}">${l}</button>`).join('')}</div></div>
       ${t.done ? side + now : now + rest + side + past}</div>
@@ -409,7 +419,7 @@
     const step = (key, lo, hi, by) => `<div class="step"><button type="button" id="m-${key}" data-do="step" data-k="${key}" data-v="${-by}" aria-label="Méně"${d[key] <= lo ? ' disabled' : ''}>−</button><output>${d[key]}</output><button type="button" id="p-${key}" data-do="step" data-k="${key}" data-v="${by}" aria-label="Více"${d[key] >= hi ? ' disabled' : ''}>+</button></div>`;
     const rest = state.players.filter((p) => !d.players.some((x) => x.id === p.id)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const full = d.players.length >= MAX_PLAYERS;
-    return `${top(`<h1>${old ? 'Upravit turnaj' : 'Nový turnaj'}</h1>`)}<div class="wrap"><form id="tf" novalidate><div class="setup"><div>
+    return `${top(`<h1>${old ? 'Upravit turnaj' : 'Nový turnaj'}</h1>`, 'sit')}<div class="wrap"><form id="tf" novalidate><div class="setup"><div>
       <fieldset class="card"><legend>Turnaj</legend><div class="grid"><div class="field full"><label for="f-name">Název</label><input id="f-name" data-k="name" maxlength="60" value="${esc(d.name)}" placeholder="Turnaj ${date(d.date || today())}"></div>
       <div class="field full"><label for="f-date">Datum</label><input id="f-date" data-k="date" type="date" value="${esc(d.date)}"></div>
         <div class="field full"><span class="lab">Typ</span>${seg('type', [['single', 'Dvouhra'], ['double', 'Čtyřhra']], locked)}</div>
@@ -509,12 +519,12 @@
   function ladder() {
     const years = [...new Set(state.tournaments.map((t) => t.date.slice(0, 4)))].sort().reverse();
     if (view.year && !years.includes(view.year)) view.year = '';
-    if (!totals({}).length) return top('<h1>Žebříček</h1><p class="lead">Začne se plnit prvním zapsaným výsledkem.</p>');
+    if (!totals({}).length) return top('<h1>Žebříček</h1><p class="lead">Začne se plnit prvním zapsaným výsledkem.</p>', 'stupne');
     const k = view.sort;
     const list = ranked(k, view);
     const sel = (key, label, opts) => `<select id="v-${key}" data-view-key="${key}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
     const cols = [['points', 'Body'], ['played', 'Zápasy'], ['win', 'Výhry'], ['loss', 'Prohry'], ['rate', 'Úspěšnost'], ['games', 'Gemy'], ['tours', 'Turnaje'], ['titles', '1.' + NB + 'místa']];
-    return `${top(`<h1>Žebříček</h1><div class="filters">${sel('year', 'Rok', [['', 'Všechny roky'], ...years.map((y) => [y, y])])}${sel('cat', 'Kategorie', [['', 'Všechny kategorie'], ...Object.entries(CATS)])}${sel('type', 'Typ', [['', 'Dvouhra i' + NB + 'čtyřhra'], ['single', 'Dvouhra'], ['double', 'Čtyřhra']])}</div>`)}<div class="wrap ladder">${top3(list, k)}
+    return `${top(`<h1>Žebříček</h1><div class="filters">${sel('year', 'Rok', [['', 'Všechny roky'], ...years.map((y) => [y, y])])}${sel('cat', 'Kategorie', [['', 'Všechny kategorie'], ...Object.entries(CATS)])}${sel('type', 'Typ', [['', 'Dvouhra i' + NB + 'čtyřhra'], ['single', 'Dvouhra'], ['double', 'Čtyřhra']])}</div>`, 'stupne')}<div class="wrap ladder">${top3(list, k)}
       ${list.length ? `<div class="scroll wide"><table><thead><tr><th></th><th class="name"><span class="vh">Jméno</span></th>${cols.map(([c, l]) => `<th${c === k ? ' aria-sort="descending"' : ''}><button id="o-${c}" data-do="sort" data-v="${c}">${l}</button></th>`).join('')}</tr></thead><tbody>
       ${list.map((x, i) => `<tr class="${i ? '' : 'first'}"><td><i>${i + 1}</i></td><td class="name"><a href="#h-${x.id}">${nm(x.id)}</a></td><td class="big">${x.points}</td><td>${x.played}</td><td>${x.win}</td><td>${x.loss}</td><td>${pct(x)}</td><td>${signed(x.games)}</td><td>${x.tours}</td><td>${x.titles}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Výhra 2${NB}body, remíza 1. Klepnutím na sloupec změníš řazení. Počítají se i${NB}rozehrané turnaje, 1.${NB}místa až po ukončení.</p>` : `<p class="soft">Žádné odehrané zápasy pro tenhle výběr.</p>`}</div>`;
@@ -524,17 +534,17 @@
   function people() {
     const tot = Object.fromEntries(totals({}).map((x) => [x.id, x]));
     const list = state.players.slice().sort((a, b) => a.name.localeCompare(b.name, 'cs'));
-    return `${top('<h1>Hráči</h1>')}<div class="wrap after">${list.length ? `<ul class="people">${list.map((p) => `<li><a href="#h-${p.id}">${nm(p.id)}<span class="soft">${tot[p.id] ? zap(tot[p.id].played) : 'ještě nehrál'}</span></a></li>`).join('')}</ul>` : `<p class="soft">${isAdmin() ? 'Hráče přidáš při zakládání turnaje.' : 'Hráči se tu objeví s' + NB + 'prvním turnajem.'}</p>`}</div>`;
+    return `${top('<h1>Hráči</h1>', 'trojice')}<div class="wrap after">${list.length ? `<ul class="people">${list.map((p) => `<li><a href="#h-${p.id}">${nm(p.id)}<span class="soft">${tot[p.id] ? zap(tot[p.id].played) : 'ještě nehrál'}</span></a></li>`).join('')}</ul>` : `<p class="soft">${isAdmin() ? 'Hráče přidáš při zakládání turnaje.' : 'Hráči se tu objeví s' + NB + 'prvním turnajem.'}</p>`}</div>`;
   }
 
   /* ---------- správce ---------- */
   function login() {
-    return `${top(`<h1>Správce</h1><p class="lead">Zakládá turnaje a${NB}zapisuje výsledky. Rozpis a${NB}žebříček vidí každý i${NB}bez hesla.</p>`)}<div class="wrap after"><form id="lf" class="login card">${DEMO ? '<p class="soft">V ukázce heslo není.</p>' : '<div class="field"><label for="l-pass">Heslo</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="72"></div>'}<p class="err" id="lerr" role="alert" hidden></p><button class="btn">Přihlásit</button></form></div>`;
+    return `${top(`<h1>Správce</h1><p class="lead">Zakládá turnaje a${NB}zapisuje výsledky. Rozpis a${NB}žebříček vidí každý i${NB}bez hesla.</p>`, 'zidle')}<div class="wrap after"><form id="lf" class="login card">${DEMO ? '<p class="soft">V ukázce heslo není.</p>' : '<div class="field"><label for="l-pass">Heslo</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="72"></div>'}<p class="err" id="lerr" role="alert" hidden></p><button class="btn">Přihlásit</button></form></div>`;
   }
   function adminPage() {
-    return `${top(`<h1>Správce</h1><div class="under"><p class="lead">Výsledek zapíšeš klepnutím na zápas v${NB}rozpisu.</p><div class="row"><a class="btn" href="#novy">Nový turnaj</a>${DB || DEMO ? '<button class="link" data-do="logout">Odhlásit</button>' : ''}</div></div>`)}<div class="wrap">
+    return `${top(`<h1>Správce</h1><div class="under"><p class="lead">Výsledek zapíšeš klepnutím na zápas v${NB}rozpisu.</p><div class="row"><a class="btn" href="#novy">${ico('plus')}Nový turnaj</a>${DB || DEMO ? '<button class="link" data-do="logout">Odhlásit</button>' : ''}</div></div>`, 'zidle')}<div class="wrap">
       <div class="two"><section class="card"><h2>Záloha</h2><p class="text">${DB ? `Data jsou v${NB}databázi. Zálohu si stáhni pro jistotu, třeba po velkém turnaji.` : `Všechno je uložené jen v${NB}tomhle prohlížeči. Po turnaji si stáhni zálohu, jde nahrát i${NB}na jiném zařízení.`}</p>
-      <div class="row">${DEMO ? '' : '<button class="btn ghost" data-do="export">Stáhnout zálohu</button>'}<button class="btn ghost" data-do="copy">Zkopírovat zálohu</button><button class="btn ghost" data-do="import">Nahrát zálohu</button></div></section>
+      <div class="row">${DEMO ? '' : '<button class="btn ghost" data-do="export">' + ico('stahnout') + 'Stáhnout zálohu</button>'}<button class="btn ghost" data-do="copy">${ico('kopirovat')}Zkopírovat zálohu</button><button class="btn ghost" data-do="import">${ico('nahrat')}Nahrát zálohu</button></div></section>
       ${DB ? `<section class="card"><h2>Změnit heslo</h2><form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p></section>` : ''}</div></div>`;
   }
   const WHY = { heslo: 'Heslo nesedí.', pokusy: 'Moc pokusů. Zkus to za 15' + NB + 'minut.', kratke: 'Nové heslo musí mít aspoň 8' + NB + 'znaků.', prihlaseni: 'Přihlášení vypršelo, přihlas se znovu.' };
@@ -572,7 +582,7 @@
     return `${top(`${title(p.name)}${x ? `<p class="lead stats">${zap(x.played)}, ${x.win ? pl(x.win, 'výhra', 'výhry', 'výher') : 'žádná výhra'}${x.draw ? ', ' + pl(x.draw, 'remíza', 'remízy', 'remíz') : ''}, ${x.loss ? pl(x.loss, 'prohra', 'prohry', 'proher') : 'žádná prohra'}. Úspěšnost ${pct(x)}${x.titles ? ', ' + pl(x.titles, 'první místo', 'první místa', 'prvních míst') : ''}.</p>` : '<p class="lead">Zatím bez odehraného zápasu.</p>'}`)}<div class="wrap">
       <div class="two">${e.length ? `<section class="card"><h2>Turnaje</h2><table><thead><tr><th class="name"><span class="vh">Turnaj</span></th><th>Výhry</th><th>Místo</th></tr></thead><tbody>${e.map(({ t, c, r, of }) => `<tr><td class="name" ><a href="#t-${t.id}">${esc(t.name)}</a><br><span class="soft" style="font-weight:400">${date(t.date)}&ensp;${catTag(c)}</span></td><td>${r.all.win} z${NB}${r.all.played}</td><td class="big">${t.done ? r.rank + '. z' + NB + of : 'hraje se'}</td></tr>`).join('')}</tbody></table></section>
       <section class="card"><h2>Proti komu</h2><table><thead><tr><th class="name"><span class="vh">Soupeř</span></th><th>Zápasy</th><th>Výhry</th><th>Prohry</th></tr></thead><tbody>${Object.entries(vs).sort((a, b) => b[1].n - a[1].n || name(a[0]).localeCompare(name(b[0]), 'cs')).map(([id, v]) => `<tr><td class="name" ><a href="#h-${id}">${nm(id)}</a></td><td>${v.n}</td><td>${v.w}</td><td>${v.l}</td></tr>`).join('')}</tbody></table></section>` : ''}</div>
-      ${isAdmin() ? `<div class="row"><button class="link" data-do="rename" data-id="${p.id}">Přejmenovat</button>${used ? '' : `<button class="link" data-do="delplayer" data-id="${p.id}">Smazat hráče</button>`}</div>` : ''}</div>`;
+      ${isAdmin() ? `<div class="row"><button class="link" data-do="rename" data-id="${p.id}">${ico('upravit')}Přejmenovat</button>${used ? '' : `<button class="link" data-do="delplayer" data-id="${p.id}">Smazat hráče</button>`}</div>` : ''}</div>`;
   }
 
   /* ---------- dialogy ---------- */
