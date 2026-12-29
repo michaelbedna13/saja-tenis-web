@@ -95,17 +95,11 @@
     kopirovat: '<path d="M8 2h12a2 2 0 0 1 2 2v12h-4V6H8zM4 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10c0-1.100.9-2 2-2Z"/>',
   };
   const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-  /* Značka kategorie: Hráč má raketu vypletenou, Hratén napůl, Kretén prázdnou a zlomenou. */
-  const MARK = {
-    hrac: '<path d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600V23H8.200v-8.100c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Z"/>',
-    hraten: '<path fill-rule="evenodd" d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600V23H8.200v-8.100c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Zm0 2.600C7.600 4.100 6.200 6 6.200 8.300h7.600C13.800 6 12.400 4.100 10 4.100Z"/>',
-    kreten: '<path fill-rule="evenodd" d="M10 1.500c4 0 6.500 3 6.500 6.800 0 3.600-2 6-4.700 6.600v2.300l-3.600 1.600v-3.900c-2.700-.6-4.700-3-4.700-6.600C3.500 4.500 6 1.500 10 1.500Zm0 2.600C7.600 4.100 6.200 6 6.200 8.300s1.400 4.200 3.800 4.200 3.800-1.900 3.800-4.200S12.400 4.100 10 4.100ZM10.500 20l3.500-1.600L16.500 23h-4z"/>',
-  };
-  const mark = (c) => `<svg class="mark" viewBox="0 0 20 24" aria-hidden="true">${MARK[c]}</svg>`;
-  const FIG = { hrac: 'kat-H', hraten: 'kat-S', kreten: 'kat-K' };
-  const sketch = (c) => `<img class="sketch" src="img/${FIG[c]}.svg" alt="" width="176" height="186">`;
+  /* Každá kategorie má svou postavu: Hráč raketu nese, Hratén míček mine a Kretén má raketu kolem krku. */
+  const mark = (c) => `<img class="mark" src="img/hlava-${c}.webp" alt="" width="32" height="32">`;
+  const sketch = (c) => `<img class="sketch" src="img/${c}.webp" alt="" loading="lazy">`;
   /* Hlavička stránky na světlé ploše. */
-  const top = (html, art) => `<div class="ti${art ? ' art ' + art : ''}"><div class="wrap">${html}${art ? `<img src="img/${art}.svg" alt="">` : ''}</div></div>`;
+  const top = (html, art) => `<div class="ti${art ? ' art ' + art : ''}"><div class="wrap">${html}${art ? `<img src="img/${art}.webp" alt="">` : ''}</div></div>`;
   const pct = (r) => (r.played ? Math.round(L.rate(r) * 100) + NB + '%' : '·');
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
   const catTag = (c) => (c ? `<span class="cat">${mark(c)}${CATS[c]}</span>` : '');
@@ -276,7 +270,7 @@
       const o = L.isPlayed(m) ? L.outcome(m) : 0;
       const side = (ids, k, win) => `<span class="${sideCls(ids, win)}"><span class="who">${ids.map(nm).join(' ')}</span>${pts(m, k)}</span>`;
       const c = catOf(t, m.a[0]);
-      return match(t, m, `hot${t.type === 'double' ? ' four' : ''}`, `<span class="pane"><span class="where"><b>Kurt ${m.court + 1}</b>${catTag(c)}</span>${side(m.a, 0, o > 0)}${side(m.b, 1, o < 0)}${!isAdmin() || L.isPlayed(m) ? '' : '<span class="ask">Zapsat výsledek</span>'}</span>`);
+      return match(t, m, `hot${t.type === 'double' ? ' four' : ''}${c ? ' k-' + c : ''}`, `<span class="pane" style="--n:${Math.max(4, ...[...m.a, ...m.b].flatMap((id) => name(id).split(/\s+/).map((w) => w.length)))}">${c && !L.isPlayed(m) ? sketch(c) : ''}<span class="where"><b>Kurt ${m.court + 1}</b>${catTag(c)}</span>${side(m.a, 0, o > 0)}${side(m.b, 1, o < 0)}${!isAdmin() || L.isPlayed(m) ? '' : '<span class="ask">Zapsat výsledek</span>'}</span>`);
     }).join('')}</div>`;
   }
   /* Krátká jména se vejdou vedle sebe, dlouhá, dvojice a víc setů jdou pod sebe. */
@@ -334,7 +328,7 @@
       past = part('Odehraná kola', make(slots.filter((s) => s < next).reverse()));
     }
     const cats = t.cats.length ? t.cats : [null];
-    const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
+    const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
     const head = t.done
       ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${c ? CATS[c] : w.length > 1 ? 'Vítězové' : 'Vítěz'}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
@@ -360,7 +354,7 @@
     const side = (m, ids, i) => `<div class="ps-side"><span>${ids.map(nm).join(', ')}</span>${Array.from({ length: boxes }, (_, k) => `<i>${m.sets && m.sets[k] ? m.sets[k][i] : ''}</i>`).join('')}</div>`;
     const cell = (m) => (m ? `<td>${t.cats.length ? `<div class="ps-cat">${catTag(catOf(t, m.a[0]))}</div>` : ''}${side(m, m.a, 0)}${side(m, m.b, 1)}</td>` : '<td></td>');
     const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
-    return `<table class="sheet${cols > 5 ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><svg class="ball" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5"/><path d="M7.5 7c5 4.5 5 13.5 0 18M24.5 7c-5 4.5-5 13.5 0 18"/></svg><b>${esc(t.name)}</b><span>${facts(t)}${who}</span></div></th></tr>
+    return `<table class="sheet${cols > 5 ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><svg class="ball" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5"/><path d="M7.5 7c5 4.5 5 13.5 0 18M24.5 7c-5 4.5-5 13.5 0 18"/></svg><b style="font-size:${Math.max(14, Math.min(25, 740 / t.name.length)).toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span></div></th></tr>
       <tr><th>Kolo</th>${Array.from({ length: cols }, (_, i) => `<th>Kurt ${i + 1}</th>`).join('')}</tr></thead>
       <tbody>${slots.map((s) => `<tr><th>${shown.filter((m) => m.slot === s).every((m) => m.final) ? '<small>Finále</small>' : s + 1 + '.'}</th>${Array.from({ length: cols }, (_, c) => cell(shown.find((m) => m.slot === s && m.court === c))).join('')}</tr>`).join('')}</tbody></table>`;
   }

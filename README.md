@@ -39,5 +39,6 @@ on conflict (id) do update set heslo = excluded.heslo;
 - `config.js` připojení k databázi
 - `db/tenis.sql` schéma databáze
 - `demo.js` ukázková data
-- `style.css` vzhled: pudrová růžová `#ffb5d3`, lahvově zelená `#0f4a37`, tmavá zelená na písmo `#0c3b2c` a mléčná bílá `#fffaf5`. Každá sekce má jednu plnou barvu. Písmo Figtree.
-- `img/` vlastní kresby v SVG ve stejných čtyřech barvách: hráč, vítěz, nohy, stupně vítězů, síť, židle rozhodčího a tři postavy kategorií. Drobné ikony jsou přímo v `app.js`.
+- `style.css` vzhled: pudrová růžová `#ffb5d3`, lahvově zelená `#0f4a37`, tmavá zelená na písmo `#0c3b2c` a mléčná bílá `#fffaf5`. Každá sekce má jednu plnou barvu. Nadpisy Saja Blok, text Figtree.
+- `img/` vlastní kresby: hráč na úvod, vítěz, tři postavy kategorií s hlavičkami a pozadími, nohy, stupně, síť a rozhodčí. Drobné ikony jsou přímo v `app.js`.
+- `fonty/` Saja Blok na nadpisy: písmo Gasoek One (licence OFL v `OFL.txt`), jen latinka, s doplněnými háčky a kroužky.

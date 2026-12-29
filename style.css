@@ -1,7 +1,11 @@
 /* Pudrová růžová, lahvově zelená a mléčná bílá. Každá sekce má jednu plnou barvu: růžová je hlavička, zelená to, co je na řadě, bílá všechno ke čtení.
-   Jedno písmo v jednom tučném řezu. Stupně: název stránky, jména na řadě, oddíl (36), karta (22), text (18), doplněk (16).
-   Karty mají zaoblení 28, zápasy 24. Kresby jsou ploché tvary ve stejných čtyřech barvách, stojí na hraně sekcí a zelené šortky přecházejí do zelené pod nimi. */
+   Nadpisy a jména na řadě: Saja Blok (Gasoek One s doplněnou českou diakritikou), všechno ke čtení Figtree.
+   Stupně: název stránky, jména na řadě, oddíl (36), karta (22), text (18), doplněk (16).
+   Karty mají zaoblení 28, zápasy 24. Kresby mají tlustou nerovnou linku a stejné barvy jako web, stojí na hraně sekcí a zelené šortky přecházejí do zelené pod nimi. */
+@font-face { font-family: 'Saja Blok'; src: url(fonty/saja-blok.woff2) format('woff2'); size-adjust: 84%; font-display: swap; }
 :root {
+  --blok: 'Saja Blok', Figtree, sans-serif;
+  --deep: #ff8dba;
   color-scheme: light;
   --ink: #0c3b2c;
   --green: #0f4a37;
@@ -24,14 +28,15 @@ body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; bac
 h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
 i { font-style: normal; }
-b, strong, h1, h2, h3, legend { font-weight: 700; }
-h1, h2, h3, legend { letter-spacing: -.022em; line-height: 1.05; text-wrap: balance; }
+b, strong { font-weight: 700; }
+h1, h2, h3, legend { text-wrap: balance; }
 h1 { font-size: clamp(48px, 5.3vw, 76px); overflow-wrap: anywhere; }
 h1.sm { font-size: clamp(40px, 4.4vw, 64px); }
 h1.xs { font-size: clamp(32px, 3.4vw, 48px); }
 h2 { font-size: clamp(30px, 2.5vw, 36px); }
 h3, legend { font-size: 22px; line-height: 1.2; }
 p { text-wrap: pretty; }
+:root :is(h1, h2, h3, legend, .logo, .hot .who b, .hot .pts, .champs b, .top3 b) { font-family: var(--blok); font-weight: 400; letter-spacing: .004em; line-height: 1.04; text-transform: uppercase; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button, a, summary, select, input { touch-action: manipulation; }
@@ -54,11 +59,11 @@ section { padding-block: var(--part) 0; }
 .top .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 92px; }
 .logo { display: inline-flex; align-items: center; gap: 11px; justify-self: start; min-height: 44px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; text-decoration: none; }
 .ball { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-nav svg, .ico, .mark { fill: currentColor; flex: none; }
+nav svg, .ico { fill: currentColor; flex: none; }
 .ico { width: 20px; height: 20px; margin-right: 9px; }
-.mark { width: 15px; height: 18px; margin-right: 7px; }
+.mark { width: 32px; height: 32px; margin: -4px 8px -4px 0; }
 .cat:has(.mark) { display: inline-flex; align-items: center; }
-.court:not(.hot) .mark { display: none; }
+.court .mark { display: none; }
 .logo svg { width: 32px; }
 nav { display: flex; gap: 40px; }
 nav a, .key { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
@@ -103,7 +108,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 
 /* úvod: hráč stojí na hraně růžové a zelené */
 .hero { position: relative; display: flow-root; background: var(--pink); }
-.hero::after { content: ''; position: absolute; right: max(0px, calc(50vw - 660px)); bottom: 0; height: min(102%, 58vw); aspect-ratio: 1300 / 1209; background: url(img/hrac.svg) 100% 100% / contain no-repeat; }
+.hero::after { content: ''; position: absolute; right: max(0px, calc(50vw - 660px)); bottom: 0; height: min(105%, 58vw); aspect-ratio: 1370 / 1339; background: url(img/uvod.webp) 100% 100% / contain no-repeat; }
 .hero > .wrap { min-height: clamp(560px, 46vw, 860px); display: flex; align-items: center; padding-block: 24px 72px; }
 .hero > .wrap > div { position: relative; z-index: 1; width: min(38%, 520px); }
 .hero h1 { font-size: clamp(56px, 6.4vw, 92px); line-height: .98; }
@@ -114,7 +119,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 .demo { margin-top: 16px; font-size: 16px; }
 .demo .link { font-weight: 400; }
 .demo a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 6px; }
-.hero.cup::after { right: max(56px, calc(50vw - 580px)); height: min(98%, 48vw); aspect-ratio: 760 / 980; background-image: url(img/vitez.svg); }
+.hero.cup::after { right: max(56px, calc(50vw - 580px)); height: min(98%, 48vw); aspect-ratio: 520 / 840; background-image: url(img/vitez.webp); }
 .hero.cup > .wrap > div { width: min(52%, 680px); }
 .hero.cup h1 { font-size: clamp(30px, 2.8vw, 40px); }
 .champs { margin-top: 28px; display: grid; gap: 14px; }
@@ -125,7 +130,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
   .hero > .wrap { min-height: 0; display: block; padding-block: 20px 0; }
   .hero > .wrap > div, .hero.cup > .wrap > div { width: 100%; }
   .hero::after { position: static; display: block; width: min(94%, 420px); height: auto; margin: 8px 0 0 auto; }
-  .hero.cup::after { width: min(74%, 330px); height: auto; margin: 4px auto 0; }
+  .hero.cup::after { width: min(68%, 280px); height: auto; margin: 4px auto 0; }
 }
 
 /* hlavička ostatních stránek */
@@ -168,20 +173,31 @@ button.court { cursor: pointer; }
 button.court.hot:active { transform: scale(.99); }
 .pane { display: flex; flex-direction: column; padding: 26px 28px 30px; border-radius: 24px; background: var(--pink); color: var(--ink); }
 button .pane { min-height: 264px; padding-bottom: 22px; }
+.pane { position: relative; overflow: hidden; background-position: 50% 50%; background-size: cover; }
+.pane > :not(.sketch) { position: relative; z-index: 1; }
+.pane .sketch { position: absolute; right: 0; top: 50px; width: min(47%, 196px); pointer-events: none; }
+.k-hrac .pane, .cat-head.k-hrac { background-color: var(--milk); background-image: url(img/poz-hrac.webp); }
+.k-hrac .pane { background-position: 50% 0; }
+.k-hraten .pane, .cat-head.k-hraten { background-color: var(--press); background-image: url(img/poz-hraten.webp); }
+.k-kreten .pane, .cat-head.k-kreten { background-color: var(--deep); background-image: url(img/poz-kreten.webp); }
+.hot:has(.sketch) { --room: 50cqi; }
+.hot:has(.sketch) .who { max-width: 60%; }
 .where { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 22px; font-size: 17px; }
 .where b { font-weight: 600; }
 .hot .half { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.hot .who { font-size: clamp(34px, 13cqi, 52px); line-height: 1.04; letter-spacing: -.022em; overflow-wrap: anywhere; }
+/* jméno se zmenší tak, aby se nejdelší slovo (--n písmen) vešlo vedle postavy nebo výsledku */
+.hot .who { font-size: clamp(16px, calc(var(--room, 80cqi) / (var(--n) * .7)), min(var(--top, 13cqi), 52px)); overflow-wrap: anywhere; }
 .hot .who b { display: block; }
-.hot .who .long { font-size: .62em; line-height: 1.2; }
-.hot.four .who { font-size: clamp(23px, 8.4cqi, 34px); line-height: 1.16; }
+.hot.four { --top: 8.4cqi; }
+.hot.four:has(.sketch) .half { max-width: 56%; }
+.hot.four:has(.sketch) .who { max-width: none; }
+.hot.done { --room: 50cqi; }
 .hot.four .half + .half { border-top: 1.5px solid currentColor; margin-top: 12px; padding-top: 12px; }
-.hot .ask { margin-top: auto; padding: 18px 0 4px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
-@media (hover: hover) { button.hot:hover .pane { background: var(--milk); } button.hot.done:hover .pane { background: none; box-shadow: inset 0 0 0 3px var(--milk); } button.hot:hover .ask { text-decoration-thickness: 3px; } }
-.hot.done .pane { background: none; color: var(--milk); box-shadow: inset 0 0 0 1.5px var(--pink); }
+.hot .ask { white-space: nowrap; margin-top: auto; padding: 18px 0 4px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
+@media (hover: hover) { button.hot:hover .pane { box-shadow: inset 0 0 0 4px var(--ink); } button.hot.done:hover .pane { background: none; box-shadow: inset 0 0 0 3px var(--milk); } button.hot:hover .ask { text-decoration-thickness: 3px; } }
+.hot.done .pane.pane { background: none; color: var(--milk); box-shadow: inset 0 0 0 1.5px var(--pink); }
 .hot.done .half:not(.won) { color: var(--pink); }
 .hot.done .half:not(.won) b { font-weight: 400; }
-.hot.done .who .long { font-size: .52em; }
 .hot .pts { flex: none; display: flex; gap: 8px; font-size: clamp(25px, 9cqi, 38px); font-weight: 700; line-height: 1; }
 .hot .pts i { min-width: .66em; text-align: right; }
 .hot .pts i:not(.up) { font-weight: 400; }
@@ -237,9 +253,9 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .tables.c1 { max-width: 860px; }
 .tables .card { background: var(--milk); color: var(--ink); }
 @media (max-width: 1100px) { .tables[class] { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
-.cat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.cat-head h3 { font-size: 26px; }
-.sketch { width: 128px; height: auto; margin: -14px -8px -6px 0; }
+.cat-head { position: relative; overflow: hidden; display: flex; align-items: flex-end; height: 156px; margin: -28px -32px 16px; padding: 24px 32px; border-radius: 28px 28px 0 0; background-size: cover; background-position: 50% 30%; }
+.cat-head h3 { font-size: 34px; }
+.cat-head .sketch { position: absolute; right: 14px; top: 8px; width: 168px; height: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0 8px; text-align: right; white-space: nowrap; }
 th { font-weight: 400; font-size: 16px; color: var(--soft); height: 32px; }
@@ -272,7 +288,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .winners > span { display: grid; grid-column: span 2; grid-template-columns: subgrid; }
 .winners b { color: var(--ink); font-weight: 700; }
 .fivebox { position: relative; }
-.fivebox::before { content: ''; position: absolute; z-index: 1; right: 44px; top: calc(-1 * var(--part)); width: 104px; height: calc(var(--part) + 84px); background: url(img/nohy.svg) 50% 100% / 100% auto no-repeat; pointer-events: none; }
+.fivebox::before { content: ''; position: absolute; z-index: 1; right: 44px; top: calc(-1 * var(--part)); width: 104px; height: calc(var(--part) + 84px); background: url(img/nohy.webp) 50% 100% / 100% auto no-repeat; pointer-events: none; }
 .fivebox .card { background: var(--green); color: var(--milk); }
 .fivebox .first i { background: var(--pink); color: var(--ink); }
 .five { margin-block: -4px 12px; }
@@ -460,6 +476,7 @@ dialog:not([open]) { pointer-events: none; }
 /* tisk: A4 na šířku */
 @page { size: A4 landscape; margin: 10mm; }
 @media print {
+  .mark { display: none; }
   html, body { display: block; min-height: 0; padding: 0; background: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .top, .foot, .toast, .warn, .demo, nav, dialog { display: none !important; }
@@ -473,7 +490,7 @@ dialog:not([open]) { pointer-events: none; }
   .sheet thead tr:first-child th { border: 0; padding-bottom: 4mm; }
   .sheet thead tr:last-child th { background: var(--ink); color: #fff; font-size: 11pt; font-weight: 600; text-align: center; padding: 1.3mm 0; border-color: var(--ink); }
   .ps-head { display: flex; align-items: center; justify-content: space-between; gap: 4mm; color: var(--ink); }
-  .ps-head b { font: 700 26pt/1 Figtree, sans-serif; letter-spacing: -.02em; flex: 1; }
+  .ps-head b { font: 400 25pt/1.04 var(--blok); text-transform: uppercase; flex: 1; }
   .ps-head .ball { width: 9mm; }
   .ps-head span { font-size: 11pt; font-weight: 500; text-align: right; }
   .sheet tbody tr { height: var(--h); }
