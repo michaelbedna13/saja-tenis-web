@@ -170,6 +170,11 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 .champs p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; }
 .champs b { font-size: clamp(44px, 5vw, 72px); line-height: 1.05; letter-spacing: -.022em; overflow-wrap: anywhere; }
 .champs span { font-size: 20px; }
+/* velké nadpisy na růžové: bílé s tmavou linkou a stínem jako nálepka */
+@supports (paint-order: stroke fill) {
+  .top .logo span { color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .055em; }
+  .hero:not(.cup) h1, .ti h1, .uvod h1, .champs b { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
+}
 @media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
   .hero > .wrap { min-height: 0; display: block; padding-block: 20px 0; }
