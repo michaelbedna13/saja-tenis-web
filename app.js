@@ -813,6 +813,8 @@
     app.querySelectorAll('[data-view-key]').forEach((s) => { s.value = view[s.dataset.viewKey]; });
     const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
     document.querySelectorAll('nav a, .key').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const at = ['turnaje', 'zebricek', 'hraci'].indexOf(nav);
+    if (at >= 0) document.querySelector('nav').style.setProperty('--i', at);
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
     move();
@@ -830,6 +832,23 @@
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'f-text') { e.preventDefault(); act.addname(); } });
   document.addEventListener('submit', (e) => { e.preventDefault(); if (/^[lc]f$/.test(e.target.id)) submitAccess(e.target); else if (e.target.id === 'tf') saveForm(); else submitDialog(); });
+  $('rok').textContent = new Date().getFullYear();
+
+  /* Lom světla na okraji skleněné lišty. SVG filtr na pozadí umí jen Chromium, jinde zůstává rozostření z CSS. */
+  if (navigator.userAgentData && window.ResizeObserver) {
+    const bar = document.querySelector('nav');
+    const box = document.body.appendChild(document.createElement('div'));
+    box.className = 'vh';
+    box.setAttribute('aria-hidden', 'true');
+    new ResizeObserver(() => {
+      const w = Math.round(bar.offsetWidth), h = Math.round(bar.offsetHeight);
+      if (!w || getComputedStyle(bar).position !== 'fixed') return;
+      const map = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><linearGradient id="x"><stop stop-color="red"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#00f"/><stop offset="1" stop-color="#000"/></linearGradient><rect width="${w}" height="${h}" fill="url(#x)"/><rect width="${w}" height="${h}" fill="url(#y)" style="mix-blend-mode:screen"/><rect x="9" y="9" width="${w - 18}" height="${h - 18}" rx="${h / 2 - 9}" fill="#808080" style="filter:blur(6px)"/></svg>`;
+      box.innerHTML = `<svg width="0" height="0"><filter id="lom" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,${encodeURIComponent(map)}" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="44" xChannelSelector="R" yChannelSelector="B"/></filter></svg>`;
+      document.documentElement.classList.add('lom');
+    }).observe(bar);
+  }
+
   window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); if (!/^#(novy|upravit)/.test(location.hash)) draft = null; if (!/^#(novy|upravit|spravce)/.test(location.hash)) back = ''; render(); scrollTo(0, 0); });
   /* druhá otevřená karta: v prohlížeči přebere uložený stav, u databáze jen přihlášení */
   window.addEventListener('storage', (e) => {

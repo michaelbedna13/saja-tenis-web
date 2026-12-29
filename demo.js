@@ -7,6 +7,10 @@ window.demoData = function () {
   const build = (o, ids, catOf, rounds) => {
     const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, sets: 1, done: false, matches: [], cats: [], ...o, players: ids.map((i) => ({ id: 'u' + i, active: true, cat: catOf ? catOf(i) : null })) };
     t.matches = Tenis.plan(t).map((m, i) => ({ id: t.id + 'm' + i, ...m }));
+    /* v rozehraném turnaji prohodí kola tak, aby byl na řadě zápas z každé kategorie a v ukázce byly vidět všechny karty */
+    const catsIn = (slot) => new Set(t.matches.filter((m) => m.slot === slot).map((m) => t.players.find((p) => p.id === m.a[0]).cat)).size;
+    const best = t.done ? rounds : [...new Set(t.matches.map((m) => m.slot))].sort((a, b) => catsIn(b) - catsIn(a) || a - b)[0];
+    t.matches.forEach((m) => { m.slot = m.slot === best ? rounds : m.slot === rounds ? best : m.slot; });
     t.matches.filter((m) => m.slot < rounds).forEach((m) => {
       const skill = (s) => s.reduce((n, id) => n + Number(id.slice(1)), 0) / s.length;
       const aWins = skill(m.a) + Math.random() * 6 < skill(m.b) + Math.random() * 6;

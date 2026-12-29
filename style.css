@@ -74,22 +74,26 @@ nav span, .key { background: linear-gradient(currentColor, currentColor) 0 calc(
 nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 @media (hover: hover) { nav a:hover span, .key:hover { background-size: 100% 2px; } }
 .foot, .warn { background: var(--ink); color: var(--milk); }
-.foot .wrap { display: flex; justify-content: space-between; align-items: center; min-height: 120px; }
-.foot a:last-child { min-height: 44px; display: inline-flex; align-items: center; }
-.foot :focus-visible, .toast :focus-visible, .now:not(.card) :focus-visible, .band-now :focus-visible, .fivebox .card :focus-visible, .over .side :focus-visible { outline-color: var(--pink); }
+.foot .wrap { padding-block: 28px; font-size: 16px; }
+.toast :focus-visible, .now:not(.card) :focus-visible, .band-now :focus-visible, .fivebox .card :focus-visible, .over .side :focus-visible { outline-color: var(--pink); }
 .warn { padding: 12px var(--pad); text-align: center; }
 .skip { position: absolute !important; left: 16px; top: -80px; z-index: 6; }
 .skip:focus { top: 12px; }
 @media (max-width: 760px) {
   .top .wrap { grid-template-columns: 1fr auto; min-height: 68px; }
-  nav { position: fixed; z-index: 4; inset: auto 0 0; background: var(--ink); color: var(--milk); gap: 0; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); }
-  nav a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; font-size: 14px; line-height: 1.3; }
-  nav a:focus-visible { outline-color: var(--pink); outline-offset: -3px; }
-  nav a[aria-current] { color: var(--pink); }
-  nav svg { width: 27px; margin: 0; }
-  nav span { padding-bottom: 3px; }
-  .foot { padding-bottom: 69px; }
-  .foot .wrap { min-height: 96px; }
+  /* skleněná lišta plave nad obsahem, růžová kapka pod aktivní položkou přejíždí (--i nastavuje app.js) */
+  nav { position: fixed; z-index: 4; inset: auto 16px max(20px, env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; gap: 0; padding: 5px; border-radius: 99px; }
+  nav::before { content: ''; position: absolute; inset: 5px auto 5px 5px; width: calc((100% - 10px) / 3); border-radius: 99px; background: rgb(255 181 211 / .88); box-shadow: inset 0 1px 1px rgb(255 255 255 / .75), inset 0 -1px 2px rgb(196 71 122 / .22), 0 1px 4px rgb(12 59 44 / .12); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3, 1.25, .4, 1), opacity .2s ease; }
+  nav:not(:has([aria-current]))::before { opacity: 0; }
+  nav, main .sum { isolation: isolate; color: var(--ink); background: linear-gradient(rgb(255 255 255 / .62), rgb(255 250 245 / .52)); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .4), inset 0 -10px 16px -10px rgb(255 255 255 / .8), 0 12px 32px -8px rgb(12 59 44 / .38), 0 2px 6px rgb(12 59 44 / .14); }
+  main .sum { background: rgb(255 250 245 / .88); }
+  .lom nav { backdrop-filter: url(#lom) blur(5px) saturate(1.8) brightness(1.08); }
+  nav a { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 1px; min-height: 56px; border-radius: 99px; font-size: 14px; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
+  nav a:focus-visible { outline-offset: -3px; }
+  nav a:active svg { transform: scale(.9); }
+  nav svg { width: 27px; margin: 0; transition: transform .16s var(--ease); }
+  nav span { background: none; }
+  .foot { padding-bottom: 104px; }
 }
 
 /* tlačítka: plné je to hlavní, ostatní jsou podtržené odkazy */
@@ -318,7 +322,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .top3 .first span { color: inherit; }
 .ladder > :first-child:not(.top3) { margin-top: 40px; }
 .scroll { overflow-x: auto; }
-.wide td, .wide tbody tr { border-top: 1px solid var(--line); }
+.wide td { border-top: 1px solid var(--line); }
 .wide td { height: 58px; }
 .wide td.name { min-width: 130px; padding-block: 6px; }
 .wide td.name b { overflow-wrap: normal; }
@@ -340,11 +344,16 @@ th[aria-sort] button { color: var(--ink); font-weight: 700; box-shadow: inset 0 
   .top3 .long + span { flex-basis: 100%; margin-left: 52px; }
   .filters { gap: 8px; }
   .filters select { flex: 1 1 100%; }
-  .scroll { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); }
-  .wide .name { position: sticky; left: 0; background: var(--milk); min-width: 118px; }
+  /* tabulka jede od kraje ke kraji; jméno se ukotví až na hraně obrazovky a čísla pod ním plynule mizí */
+  .scroll { margin-inline: calc(-1 * var(--pad)); }
+  .wide table { border-collapse: separate; border-spacing: 0; }
   .wide th, .wide td { padding-inline: 10px; }
-  .wide th:first-child, .wide td:first-child { width: 44px; }
+  .wide th:first-child, .wide td:first-child { width: 48px; padding: 0 0 0 calc(var(--pad) + 9px); }
+  .wide th:last-child, .wide td:last-child { padding-right: var(--pad); }
+  .wide .name { position: sticky; left: 0; z-index: 1; min-width: 124px; padding-inline: var(--pad) 6px; background: var(--milk); }
+  .wide .name::after { content: ''; position: absolute; inset: 0 -14px 0 100%; background: linear-gradient(90deg, var(--milk), rgb(255 250 245 / 0)); pointer-events: none; }
   .card { padding: 22px 22px 18px; border-radius: 24px; }
+  .cat-head { margin: -22px -22px 14px; padding: 20px 22px; border-radius: 24px 24px 0 0; }
   .rounds { gap: 14px; }
 }
 
@@ -404,7 +413,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .x:hover { color: var(--ink); background: var(--pale); }
 .sum { position: sticky; bottom: 0; z-index: 2; margin-top: 28px; padding: 14px 0; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between; background: var(--milk); border-top: 1px solid var(--line); box-shadow: 0 0 0 100vmax var(--milk); clip-path: inset(0 -100vmax); }
 .sum p { font-size: 20px; font-weight: 600; line-height: 1.3; }
-@media (max-width: 760px) { .sum { bottom: 68px; } .sum p { font-size: 17px; } .sum .btn { width: 100%; } .picked .seg button { padding: 0 10px; } }
+@media (max-width: 760px) { .setup .seg button { flex: 1 1 auto; } .sum { bottom: 100px; flex-wrap: nowrap; gap: 14px; padding: 8px 8px 8px 22px; border: 0; border-radius: 36px; clip-path: none; } .sum p { font-size: 16px; line-height: 1.25; } .sum .btn { flex: none; min-height: 52px; padding: 0 22px; } .picked .seg button { padding: 0 10px; } }
 .err { color: var(--bad); font-weight: 600; margin-top: 16px; }
 
 /* správce */
@@ -455,7 +464,7 @@ details .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 .duel .cat { color: var(--soft); }
 .note.strong { color: var(--ink); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 20px; width: max-content; max-width: calc(100vw - 32px); min-height: 54px; padding: 4px 26px; border-radius: 27px; background: var(--ink); color: var(--milk); box-shadow: 0 8px 28px rgb(4 34 24 / .34); }
-@media (max-width: 760px) { .toast { bottom: 84px; } }
+@media (max-width: 760px) { .toast { bottom: 104px; } }
 
 /* pohyb: krátký a jen tam, kde něco vysvětluje, zbytek řídí app.js */
 dialog { opacity: 0; transform: scale(.97); transition: opacity .13s ease-out, transform .13s ease-out, overlay .13s allow-discrete, display .13s allow-discrete; }
@@ -475,6 +484,7 @@ dialog:not([open]) { pointer-events: none; }
 
 /* tisk: A4 na šířku */
 @page { size: A4 landscape; margin: 10mm; }
+@media (prefers-reduced-transparency: reduce) { nav[aria-label], main[id] .sum { background: var(--milk); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media print {
   .mark { display: none; }
   html, body { display: block; min-height: 0; padding: 0; background: none; }
