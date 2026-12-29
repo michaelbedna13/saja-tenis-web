@@ -39,5 +39,5 @@ on conflict (id) do update set heslo = excluded.heslo;
 - `config.js` připojení k databázi
 - `db/tenis.sql` schéma databáze
 - `demo.js` ukázková data
-- `style.css` vzhled: fialový kurt `#5b319f`, tmavá fialová `#371a68`, světlá plocha `#f4effb`, bílá a žlutá z míčku `#dcef4c` jen pro první místo. Písmo Figtree.
-- `img/` fotky kurtu a zápasů (Adobe Stock, přebarvené do fialové), ikona a náhled odkazu. Kresby kategorií jsou přímo v `app.js`.
+- `style.css` vzhled: pudrová růžová `#ffb5d3`, lahvově zelená `#0f4a37`, tmavá zelená na písmo `#0c3b2c` a mléčná bílá `#fffaf5`. Každá sekce má jednu plnou barvu. Písmo Figtree.
+- `img/` hráč, nohy a míček vystřižené z fotek (Adobe Stock), ikona a náhled odkazu. Kresby kategorií jsou přímo v `app.js`.
