@@ -1,0 +1,66 @@
+/* Stránka s merchem. Hlavička, menu, písmo a barvy jsou ze style.css. */
+h2{font-size:clamp(34px,6vw,64px);line-height:1.08}
+h3{font-size:clamp(23px,2.5vw,30px);line-height:1.12}
+p{margin:0;text-wrap:pretty}
+.w{max-width:calc(clamp(1320px,82vw,1720px) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
+.uvod{background:var(--pink);overflow:hidden}
+section.w{padding-top:clamp(56px,8vw,112px)}
+.lead{max-width:38em;margin-top:12px}
+.g{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(36px,4vw,56px) clamp(16px,2vw,28px);margin-top:clamp(26px,3.4vw,44px)}
+.k{grid-column:span 2;min-width:0}.k.v{grid-column:span 3}.k.s{grid-column:span 6}
+.k img{display:block;width:100%;height:auto;border-radius:22px;background:var(--pale)}
+.k h3{margin:18px 0 6px}.k p{max-width:32em}
+@media(max-width:900px){.k,.k.v{grid-column:span 3}}
+@media(max-width:560px){.k,.k.v,.k.s{grid-column:span 6}.k img{border-radius:18px}}
+/* ---------- stojan ---------- */
+.uvod .t{padding:clamp(30px,4vw,56px) 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px clamp(28px,5vw,80px);align-items:end}
+.uvod .t h1{font-size:clamp(68px,10.4vw,150px)}
+.uvod .t p{margin:0 0 .55em;max-width:27em}
+.stojan{position:relative;height:clamp(520px,calc(100svh - 300px),860px);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;background:var(--pink);margin-top:0}
+.stojan.tah{cursor:grabbing}
+.stojan canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s ease-out}.stojan.hotovo canvas{opacity:1}
+.klavesy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stojan:has(.klavesy :focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
+.vybrano{cursor:grab}
+.bez3d{height:auto!important;padding:24px;text-align:center;cursor:auto}
+.info{position:absolute;right:max(var(--pad),calc(50% - 612px));top:50%;width:min(36%,430px);transform:translateY(-50%);opacity:0;visibility:hidden;transition:opacity .22s ease-out,visibility .22s;z-index:3}
+.vybrano .info{opacity:1;visibility:visible;transition:opacity .3s .34s ease-out,visibility 0s .3s}
+.info h2{font-size:clamp(34px,4vw,58px);line-height:1.02}
+.info p{margin:14px 0 24px;font-size:19px}
+.tl{display:flex;flex-wrap:wrap;gap:10px}
+.tl button,.vic{font:600 17px/1.2 Figtree,sans-serif;border:0;border-radius:99px;padding:15px 22px;white-space:nowrap;cursor:pointer;background:var(--ink);color:var(--milk);transition:transform .14s ease-out,background-color .15s,color .15s}
+.tl button.sv{background:var(--milk);color:var(--ink)}
+.tl button svg{display:block;width:12px;height:20px}.tl button.ik{padding:15px 20px;background:none;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.tl button:active{transform:scale(.97)}
+.tl button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(hover:hover){.tl button:hover{background:var(--green);color:var(--milk)}.tl button.sv:hover,.tl button.ik:hover{background:var(--pale);color:var(--ink)}}
+.rada{position:absolute;left:0;right:0;bottom:calc(3.4% + 4px);text-align:center;font-weight:600;font-size:17px;margin:0;padding:0 16px;z-index:2;pointer-events:none;transition:opacity .25s;color:var(--ink)}
+.vybrano .rada{opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:901px) and (max-width:1240px){.info{width:39%;right:24px}.tl{flex-wrap:nowrap;gap:8px}.tl button{padding:14px 16px;font-size:16px}.tl button.ik{padding:13px 15px}.info h2{font-size:38px}}
+@media(max-width:900px){.uvod .t{grid-template-columns:1fr}.uvod .t{padding-bottom:0}.uvod .t p{margin:8px 0 0}
+.stojan{height:clamp(400px,calc(100svh - 300px),620px)}
+.info{top:auto;bottom:18px;left:16px;right:16px;width:auto;transform:none;text-align:center}.info h2{font-size:30px}.info p{margin:6px auto 14px;font-size:17px;max-width:26em}.tl{justify-content:center;gap:8px;flex-wrap:nowrap}.tl button{padding:14px 17px;font-size:16px}.tl button.ik{padding:13px 17px}}
+/* ---------- fotky ---------- */
+.foto{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.5vw,22px);margin-top:clamp(26px,3.4vw,44px)}
+.foto figure{margin:0;min-width:0}.foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px;background:var(--pale)}
+.f7{grid-column:span 7}.f5{grid-column:span 5}.f4{grid-column:span 4}.f6{grid-column:span 6}.f12{grid-column:span 12}
+@media(max-width:700px){.foto{grid-template-columns:1fr 1fr}.f7,.f5,.f12,.f6{grid-column:span 2}.f4{grid-column:span 2}.foto img{border-radius:18px}}
+/* ---------- filtr ---------- */
+.filtr{position:sticky;top:64px;z-index:4;background:var(--milk);margin-top:clamp(56px,8vw,112px);border-bottom:2px solid #d9e2d9}
+.filtr div{display:flex;gap:clamp(12px,3vw,40px);overflow-x:auto;scrollbar-width:none}.filtr div::-webkit-scrollbar{display:none}
+.filtr button{flex:none;position:relative;border:0;background:none;padding:17px 0 15px;font:500 17px/1.3 Figtree,sans-serif;color:#4d6a5e;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.filtr button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px 4px 0 0;background:var(--deep);opacity:0;transition:opacity .15s}
+.filtr button[aria-pressed=true]{color:var(--ink);font-weight:700}.filtr button[aria-pressed=true]::after{opacity:1}
+.filtr button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border-radius:6px}
+@media(hover:hover){.filtr button:hover{color:var(--ink)}}
+.filtr+section.w{padding-top:clamp(36px,5vw,64px)}[hidden]{display:none!important}
+@media(max-width:560px){.filtr div{justify-content:space-between}.filtr button{font-size:16px}}
+@media(min-width:701px){.k.sam:not(.s){grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(16px,4vw,56px);grid-template-rows:1fr auto auto 1fr}.k.sam:not(.s) img{grid-row:1/-1}.k.sam:not(.s) h3{grid-row:2;grid-column:2;margin-top:0}.k.sam:not(.s) p{grid-row:3;grid-column:2}}
+.prst{display:none}@media(hover:none){.mys{display:none}.prst{display:inline}}
+
+@media(max-width:760px){.filtr{top:0}.uvod .t{padding-top:8px}.uvod .t h1{font-size:60px}}
+/* popis vedle vytaženého kusu leží na jemné růžové, aby nesplýval s oblečením za ním */
+.info::before{content:"";position:absolute;z-index:-1;inset:-70px -60px;background:radial-gradient(closest-side,rgb(255 181 211/.94) 45%,rgb(255 181 211/0))}
+@media(max-width:900px){.info::before{content:none}}
+.uvod h1{padding:0}.vizual{margin-top:clamp(48px,6vw,80px);font-size:16px;color:var(--soft)}

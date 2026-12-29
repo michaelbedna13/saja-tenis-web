@@ -46,3 +46,7 @@ on conflict (id) do update set heslo = excluded.heslo;
 - `style.css` vzhled: pudrová růžová `#ffb5d3`, lahvově zelená `#0f4a37`, tmavá zelená na písmo `#0c3b2c` a mléčná bílá `#fffaf5`. Každá sekce má jednu plnou barvu. Nadpisy Saja Blok, text Figtree.
 - `img/` vlastní kresby: hráč na úvod, vítěz, tři postavy kategorií s hlavičkami a pozadími, nohy, stupně, síť a rozhodčí. Drobné ikony jsou přímo v `app.js`.
 - `fonty/` Saja Blok na nadpisy: písmo Gasoek One (licence OFL v `OFL.txt`), jen latinka, s doplněnými háčky a kroužky.
+
+## Merch
+
+Stránka `merch/` je v menu vedle turnajů. Hlavičku, menu, písmo a barvy bere ze `style.css` a `lista.js`, vlastní vzhled má v `merch/merch.css` a stojan s oblečením v `merch/stojan.js`. Kvůli velikosti (12 MB) se neukládá do mobilu, bez signálu se místo ní ukáže odkaz zpátky na turnaje.

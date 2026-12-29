@@ -1026,24 +1026,7 @@
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'f-text') { e.preventDefault(); act.addname(); } });
   document.addEventListener('submit', (e) => { e.preventDefault(); if (/^[lc]f$/.test(e.target.id)) submitAccess(e.target); else if (e.target.id === 'tf') saveForm(); else submitDialog(); });
-  /* iPhone zákaz přibližování v hlavičce stránky nebere, proto se gesto zastaví tady */
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
   $('rok').textContent = new Date().getFullYear();
-
-  /* Lom světla na okraji skleněné lišty. SVG filtr na pozadí umí jen Chromium, jinde zůstává rozostření z CSS. */
-  if (navigator.userAgentData && window.ResizeObserver) {
-    const bar = document.querySelector('nav');
-    const box = document.body.appendChild(document.createElement('div'));
-    box.className = 'vh';
-    box.setAttribute('aria-hidden', 'true');
-    new ResizeObserver(() => {
-      const w = Math.round(bar.offsetWidth), h = Math.round(bar.offsetHeight);
-      if (!w || getComputedStyle(bar).position !== 'fixed') return;
-      const map = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><linearGradient id="x"><stop stop-color="red"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#00f"/><stop offset="1" stop-color="#000"/></linearGradient><rect width="${w}" height="${h}" fill="url(#x)"/><rect width="${w}" height="${h}" fill="url(#y)" style="mix-blend-mode:screen"/><rect x="9" y="9" width="${w - 18}" height="${h - 18}" rx="${h / 2 - 9}" fill="#808080" style="filter:blur(6px)"/></svg>`;
-      box.innerHTML = `<svg width="0" height="0"><filter id="lom" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="data:image/svg+xml,${encodeURIComponent(map)}" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="44" xChannelSelector="R" yChannelSelector="B"/></filter></svg>`;
-      document.documentElement.classList.add('lom');
-    }).observe(bar);
-  }
 
   /* Místo na stránce: každý krok v historii má svůj klíč. Zpět vrátí tam, kde člověk skončil, nový odkaz začíná nahoře. */
   const SPOTS = 'saja-tenis-mista';
@@ -1058,10 +1041,10 @@
     return known ? spots[spot] || 0 : 0;
   }
   const bar = document.querySelector('.top');
-  addEventListener('scroll', () => { if (want === null) spots[spot] = Math.round(scrollY); bar.classList.toggle('small', scrollY > 28); }, { passive: true });
+  addEventListener('scroll', () => { if (want === null) spots[spot] = Math.round(scrollY); }, { passive: true });
   addEventListener('pagehide', () => { try { sessionStorage.setItem(SPOTS, JSON.stringify(Object.fromEntries(Object.entries(spots).slice(-60)))); } catch { /* plné úložiště */ } });
   ['wheel', 'touchstart', 'keydown'].forEach((n) => addEventListener(n, () => { want = null; }, { passive: true }));
-  bar.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash === location.hash) scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }); });
+  bar.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash && a.hash === location.hash) scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }); });
 
   /* Přechod mezi stránkami. Karta turnaje se zvětší do jeho hlavičky a při návratu zase zmenší. */
   const card = (hash) => { const c = [...app.querySelectorAll('.reel .card')].find((x) => x.hash === hash); if (!c) return null; const r = c.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? c : null; };
@@ -1102,7 +1085,11 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   window.addEventListener('online', () => sync());
-  want = arrive() || null;
+  const goal = want = arrive() || null;
+  let still = true; /* dokud člověk stránkou sám nepohne */
+  ['wheel', 'touchstart', 'keydown', 'hashchange'].forEach((n) => addEventListener(n, () => { still = false; }, { passive: true }));
+  /* prohlížeč umí stránku po načtení ještě odskočit nahoru, i když se vrací z merche */
+  addEventListener('pageshow', (e) => { const y = e.persisted ? spots[spot] : goal; if (y && (still || e.persisted)) requestAnimationFrame(() => requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) scrollTo({ top: y, behavior: 'instant' }); })); });
   render();
   sync();
 
