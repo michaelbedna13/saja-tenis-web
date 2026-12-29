@@ -88,6 +88,7 @@
   const ICON = {
     tisk: '<path d="M7 3h10v4H7zM4 8.500h16a2 2 0 0 1 2 2V17h-4v-3H6v3H2v-6.500a2 2 0 0 1 2-2ZM8 15.500h8V21H8z"/>',
     upravit: '<path d="m15.500 3.500 5 5L8.500 20.500 2.500 21.500l1-6zM14 5"/>',
+    sipka: '<path d="M13 4.500 20.500 12 13 19.500l-2.800-2.800 2.700-2.700H3.500v-4h9.400L10.200 7.300z"/>',
     plus: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
     pohar: '<path d="M6.500 3h11v1.500H22c0 5-2 7.500-5.500 8-.8 1.700-1.800 2.600-3 3V18H17v3H7v-3h3.500v-2.500c-1.200-.4-2.200-1.300-3-3C4 12 2 9.500 2 4.500h4.500zm0 3.500H4.300c.3 1.700 1 2.900 2.500 3.500-.2-1.100-.3-2.200-.3-3.500Zm11 0c0 1.300-.1 2.400-.3 3.500 1.500-.6 2.200-1.800 2.500-3.500z"/>',
     vpred: '<path d="M2 4.500 11 12l-9 7.500zM11.500 4.500l7 6V4.500H22v15h-3.500v-6l-7 6z"/>',
@@ -250,15 +251,46 @@
     const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">${ico('plus')}Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
     const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje')}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
       ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div>${artHome(t ? t.date : today())}</div>`;
-    /* karta turnaje: název s datem a pod ním vítězové ve stejných sloupcích jako žebříček vedle */
-    const line = (x) => {
-      const won = x.done ? winnersOf(x) : [];
-      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<p><b>${wonBy(w)}</b><span>${wonAs(x, c, w)}</span></p></li>`).join('');
-      return `<li><a class="card" href="#t-${x.id}"><h3>${esc(x.name)}</h3><p>${date(x.date)}</p>${rows ? `<ul class="winners">${rows}</ul>` : `<p class="none">${x.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
-    };
     return `${hero}${t ? upNext(t) : ''}
-      ${live.length > 1 ? `<section><div class="wrap"><div class="head"><h2>Další rozehrané</h2></div><ul class="hist">${live.slice(1).map(line).join('')}</ul></div></section>` : ''}
-      ${done.length || t ? `<section class="low"><div class="wrap duo"><div><div class="head"><h2>Dřívější turnaje</h2></div>${done.length ? `<ul class="hist">${done.map(line).join('')}</ul>` : '<p class="soft">Tady se objeví každý ukončený turnaj i s vítězi.</p>'}</div>${topFive()}</div></section>` : ''}`;
+      ${live.length > 1 ? reel('live', 'Další rozehrané', live.slice(1)) : ''}
+      ${done.length ? reel('done', 'Dřívější turnaje', done) : t ? '<section class="low"><div class="wrap"><div class="head"><h2>Dřívější turnaje</h2></div><p class="soft">Tady se objeví každý ukončený turnaj i' + NB + 's' + NB + 'vítězi.</p></div></section>' : ''}
+      ${done.length || t ? topFive() : ''}`;
+  }
+
+  /* Karta turnaje: nahoře postavy kategorií, které se hrály, a počasí podle data, dole vítězové. */
+  const SKY = { zima: ['vlocka', 'vlocka'], jaro: [], leto: ['micek', 'micek'], podzim: ['list-1', 'list-2'] };
+  const SPOT = [[6, 12, 11], [84, 9, 9], [25, 46, 7], [70, 38, 7], [47, 8, 6], [90, 58, 10], [3, 66, 8]];
+  function ticket(t) {
+    const s = season(t.date);
+    const sky = SKY[s].length ? SPOT.slice(0, s === 'leto' ? 3 : 7).map(([l, y, w], i) => `<img class="fly" src="img/${SKY[s][i % 2]}.webp" alt="" loading="lazy" style="left:${l}%;top:${y}%;width:${w}%;rotate:${i * 47 % 90 - 45}deg">`).join('') : '';
+    const who = t.cats.length ? t.cats : ['vitez'];
+    const won = t.done ? winnersOf(t) : [];
+    return `<li><a class="card" href="#t-${t.id}"><span class="scene ${s}" aria-hidden="true">${sky}<span class="cast n${who.length}">${who.map((c) => `<img class="${c}" src="img/${c}.webp" alt="" loading="lazy">`).join('')}</span></span>
+      <h3>${esc(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
+  }
+  /* Řada karet do strany. Od pěti turnajů jde rozbalit na všechny najednou. */
+  function reel(id, name, list) {
+    const all = view.all === id && list.length > 4;
+    return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><div class="row">${list.length > 4 ? `<button class="link" id="all-${id}" data-do="all" data-v="${id}" aria-expanded="${all}">${all ? 'Zpátky do řady' : 'Ukázat všechny'}</button>` : ''}
+      <span class="arrows"${all ? ' hidden' : ''}><button id="prev-${id}" data-do="slide" data-v="-1" aria-label="Předchozí turnaje">${ico('sipka')}</button><button id="next-${id}" data-do="slide" data-v="1" aria-label="Další turnaje">${ico('sipka')}</button></span></div></div></div>
+      <ul class="reel${all ? ' all wrap' : list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul></section>`;
+  }
+  const pos = {};
+  /* Šipky zhasnou na krajích a zmizí, když se všechny karty vejdou. */
+  function edge(u) {
+    const max = u.scrollWidth - u.clientWidth;
+    pos[u.dataset.reel] = u.scrollLeft;
+    const [p, n] = u.closest('section').querySelectorAll('.arrows button');
+    p.disabled = u.scrollLeft < 8;
+    n.disabled = u.scrollLeft > max - 8;
+    p.parentNode.style.visibility = max < 8 ? 'hidden' : '';
+  }
+  function reels() {
+    app.querySelectorAll('.reel:not(.all)').forEach((u) => {
+      u.scrollTo({ left: pos[u.dataset.reel] || 0, behavior: 'instant' });
+      u.addEventListener('scroll', () => edge(u), { passive: true });
+      edge(u);
+    });
   }
 
   const hasFinal = (t) => t.matches.some((m) => m.final);
@@ -280,7 +312,7 @@
   function topFive() {
     const list = ranked('points', {}).slice(0, 5);
     if (!list.length) return '';
-    return `<div class="fivebox"><div class="head"><h2>Žebříček</h2></div><div class="card"><ol class="five">${list.map((x, i) => `<li${i ? '' : ' class="first"'}><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${pl(x.points, 'bod', 'body', 'bodů')}</span></a></li>`).join('')}</ol><a class="link" href="#zebricek">Celý žebříček</a></div></div>`;
+    return `<section class="low"><div class="wrap"><div class="fivebox"><div class="card"><div><h2>Žebříček</h2><p>Prvních pět podle bodů ze všech turnajů.</p><a class="btn" href="#zebricek">Celý žebříček</a></div><ol class="five">${list.map((x, i) => `<li${i ? '' : ' class="first"'}><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${pl(x.points, 'bod', 'body', 'bodů')}</span></a></li>`).join('')}</ol></div></div></div></section>`;
   }
 
   /* Zápas má tři podoby: velká karta (právě na řadě), řádek s výsledkem a řádek, který teprve čeká. */
@@ -810,13 +842,15 @@
 
   /* ---------- akce ---------- */
   /* Tohle smí každý, ostatní akce jen správce. */
-  const OPEN = ['picture', 'send', 'savepic', 'tab', 'sort', 'print', 'close', 'retry'];
+  const OPEN = ['all', 'slide', 'picture', 'send', 'savepic', 'tab', 'sort', 'print', 'close', 'retry'];
   const here = () => find((location.hash.match(/^#t-(.+)$/) || [])[1]);
   const act = {
     undo() { if (!undo) return; state = JSON.parse(undo); undo = null; draft = null; persist(); $('toast').hidden = true; render(); },
     demo() { change(() => { state = window.demoData(); }, 'Ukázka načtena'); },
     wipe() { change(() => { state = empty(); draft = null; }, 'Smazáno'); },
     tab(b) { view.tab = b.dataset.v; render(); },
+    all(b) { view.all = view.all === b.dataset.v ? null : b.dataset.v; render(); },
+    slide(b) { const u = b.closest('section').querySelector('.reel'); const step = u.children[1] ? u.children[1].offsetLeft - u.children[0].offsetLeft : u.clientWidth; u.scrollBy({ left: Number(b.dataset.v) * step * Math.max(1, Math.floor(u.clientWidth / step)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); },
     sort(b) { view.sort = b.dataset.v; render(); },
     match(b) { const t = find(b.dataset.t); openMatch(t, t.matches.find((m) => m.id === b.dataset.id)); },
     newmatch() { openMatch(here(), null); },
@@ -967,9 +1001,11 @@
     if (at >= 0) document.querySelector('nav').style.setProperty('--i', at);
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
+    reels();
     move();
   }
 
+  addEventListener('resize', () => app.querySelectorAll('.reel:not(.all)').forEach(edge));
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-do]');
     if (b && !b.disabled && (isAdmin() || OPEN.includes(b.dataset.do))) act[b.dataset.do](b);
