@@ -312,7 +312,7 @@
   function topFive() {
     const list = ranked('points', {}).slice(0, 5);
     if (!list.length) return '';
-    return `<section class="low"><div class="wrap"><div class="fivebox"><div class="card"><div><h2>Žebříček</h2><p>Prvních pět podle bodů ze všech turnajů.</p><a class="btn" href="#zebricek">Celý žebříček</a></div><ol class="five">${list.map((x, i) => `<li${i ? '' : ' class="first"'}><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${pl(x.points, 'bod', 'body', 'bodů')}</span></a></li>`).join('')}</ol></div></div></div></section>`;
+    return `<section class="low"><div class="wrap"><div class="fivebox"><span class="legs" aria-hidden="true"><img src="img/nohy.webp" alt=""></span><div class="card"><h2>Žebříček</h2><p>Prvních pět podle bodů ze všech turnajů.</p><ol class="five">${list.map((x, i) => `<li${i ? '' : ' class="first"'}><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${pl(x.points, 'bod', 'body', 'bodů')}</span></a></li>`).join('')}</ol><a class="link" href="#zebricek">Celý žebříček</a><img class="champ" src="img/vitez.webp" alt="" loading="lazy"></div></div></div></section>`;
   }
 
   /* Zápas má tři podoby: velká karta (právě na řadě), řádek s výsledkem a řádek, který teprve čeká. */
@@ -848,7 +848,12 @@
     undo() { if (!undo) return; state = JSON.parse(undo); undo = null; draft = null; persist(); $('toast').hidden = true; render(); },
     demo() { change(() => { state = window.demoData(); }, 'Ukázka načtena'); },
     wipe() { change(() => { state = empty(); draft = null; }, 'Smazáno'); },
-    tab(b) { view.tab = b.dataset.v; render(); },
+    tab(b) {
+      view.tab = b.dataset.v;
+      render();
+      const box = app.querySelector('.split');
+      if (box.getBoundingClientRect().top < 0) scrollTo({ top: box.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+    },
     all(b) { view.all = view.all === b.dataset.v ? null : b.dataset.v; render(); },
     slide(b) { const u = b.closest('section').querySelector('.reel'); const step = u.children[1] ? u.children[1].offsetLeft - u.children[0].offsetLeft : u.clientWidth; u.scrollBy({ left: Number(b.dataset.v) * step * Math.max(1, Math.floor(u.clientWidth / step)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); },
     sort(b) { view.sort = b.dataset.v; render(); },
@@ -960,6 +965,7 @@
     if (!was || was.hash !== is.hash) window.Pohyb.zij(true);
     if (!was || was.hash !== is.hash || calm.matches || document.hidden || !app.animate) return;
     if (is.cup && !was.cup) { scrollTo(0, 0); window.Pohyb.oslava(app.querySelector('.hero.cup .kresba')); return; }
+    if ([...is.done].filter((m) => !was.done.has(m)).length === 1) window.Pohyb.cvak();
     app.querySelectorAll('.court.done').forEach((c) => {
       if (was.done.has(c.dataset.m) || was.done.size + 3 <= is.done.size) return;
       if (c.classList.contains('hot')) window.Pohyb.vyskok(c, (c.className.match(/k-(\w+)/) || [])[1]);
@@ -1002,7 +1008,9 @@
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
     reels();
+    window.Pohyb.dopad(app.querySelector('.fivebox'));
     move();
+    if (want !== null && want <= document.documentElement.scrollHeight - innerHeight) { scrollTo({ top: want, behavior: 'instant' }); want = null; }
   }
 
   addEventListener('resize', () => app.querySelectorAll('.reel:not(.all)').forEach(edge));
@@ -1035,7 +1043,54 @@
     }).observe(bar);
   }
 
-  window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); if (!/^#(novy|upravit)/.test(location.hash)) draft = null; if (!/^#(novy|upravit|spravce)/.test(location.hash)) back = ''; render(); scrollTo(0, 0); });
+  /* Místo na stránce: každý krok v historii má svůj klíč. Zpět vrátí tam, kde člověk skončil, nový odkaz začíná nahoře. */
+  const SPOTS = 'saja-tenis-mista';
+  let spots = {};
+  let spot = '';
+  let want = null;
+  try { spots = JSON.parse(sessionStorage.getItem(SPOTS)) || {}; history.scrollRestoration = 'manual'; } catch { /* bez paměti začne každá stránka nahoře */ }
+  function arrive() {
+    const known = history.state && history.state.spot;
+    spot = known || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (!known) try { history.replaceState({ spot }, ''); } catch { /* bez historie */ }
+    return known ? spots[spot] || 0 : 0;
+  }
+  const bar = document.querySelector('.top');
+  addEventListener('scroll', () => { if (want === null) spots[spot] = Math.round(scrollY); bar.classList.toggle('small', scrollY > 28); }, { passive: true });
+  addEventListener('pagehide', () => { try { sessionStorage.setItem(SPOTS, JSON.stringify(Object.fromEntries(Object.entries(spots).slice(-60)))); } catch { /* plné úložiště */ } });
+  ['wheel', 'touchstart', 'keydown'].forEach((n) => addEventListener(n, () => { want = null; }, { passive: true }));
+  bar.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash === location.hash) scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }); });
+
+  /* Přechod mezi stránkami. Karta turnaje se zvětší do jeho hlavičky a při návratu zase zmenší. */
+  const card = (hash) => { const c = [...app.querySelectorAll('.reel .card')].find((x) => x.hash === hash); if (!c) return null; const r = c.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? c : null; };
+  const front = () => { const h = app.querySelector('.hero, .ti'); return h && h.getBoundingClientRect().bottom > 80 ? h : null; };
+  let from = location.hash;
+  let trip = null;
+  function cross(swap) {
+    const old = from;
+    from = location.hash;
+    if (!document.startViewTransition || calm.matches || document.hidden || document.querySelector('.los')) return swap();
+    if (trip) trip.skipTransition();
+    const out = /^#t-/.test(from) ? card(from) : null;
+    const start = out || (/^#t-/.test(old) ? front() : null);
+    if (start) start.style.viewTransitionName = 'karta';
+    const t = trip = document.startViewTransition(() => {
+      if (start) start.style.viewTransitionName = '';
+      swap();
+      const end = !start ? null : out ? front() : card(old);
+      if (end) end.style.viewTransitionName = 'karta';
+      t.finished.finally(() => { if (end) end.style.viewTransitionName = ''; if (trip === t) trip = null; });
+    });
+    t.ready.catch(() => {});
+  }
+  window.addEventListener('hashchange', () => {
+    if (dlg.open) dlg.close();
+    if (!/^#(novy|upravit)/.test(location.hash)) draft = null;
+    if (!/^#(novy|upravit|spravce)/.test(location.hash)) back = '';
+    const y = arrive();
+    want = null;
+    cross(() => { render(); scrollTo({ top: y, behavior: 'instant' }); bar.classList.toggle('small', y > 28); });
+  });
   /* druhá otevřená karta: v prohlížeči přebere uložený stav, u databáze jen přihlášení */
   window.addEventListener('storage', (e) => {
     if (DB) { if (e.key === TOKEN) { token = local.get(TOKEN); if (!token) draft = null; render(); } return; }
@@ -1045,6 +1100,7 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   window.addEventListener('online', () => sync());
+  want = arrive() || null;
   render();
   sync();
 

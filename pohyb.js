@@ -179,5 +179,44 @@ window.Pohyb = (function () {
     if (el) (el.classList.contains('uvod') ? odpal : pohar)(el);
   });
 
-  return { losuj, oslava, vyskok, zij, uklid };
+  /* Logo: po zapsaném výsledku cvakne zuby, občas mrkne. */
+  const logo = document.querySelector('.logo svg');
+  function cvak() {
+    if (off() || !logo || logo.dataset.busy) return;
+    logo.dataset.busy = 1;
+    const jaw = logo.parentNode.insertBefore(logo.cloneNode(true), logo.nextSibling);
+    jaw.setAttribute('class', 'celist');
+    logo.style.clipPath = 'inset(0 0 42% 0)';
+    jaw.style.clipPath = 'inset(58% 0 0 0)';
+    const end = () => { jaw.remove(); logo.style.clipPath = ''; delete logo.dataset.busy; };
+    jaw.animate([{ ...y(0), easing: OUT }, { ...y(20), offset: 0.3, easing: FALL }, { ...y(0), offset: 0.48, easing: OUT }, { ...y(13), offset: 0.7, easing: FALL }, y(0)], { duration: 620 }).finished.then(end, end);
+  }
+  setTimeout(function mrk() {
+    if (!off() && logo && !logo.dataset.busy) logo.querySelector('.oci').animate([{ transform: 'none' }, { transform: 'scaleY(.12)', offset: 0.45 }, { transform: 'none' }], { duration: 190, easing: 'ease-in-out' });
+    setTimeout(mrk, rnd(25000, 45000));
+  }, 6000);
+
+  /* Nohy dopadnou na žebříček, jen poprvé po otevření webu. */
+  let landed = !window.IntersectionObserver;
+  let eye = null;
+  function dopad(box) {
+    if (eye) { eye.disconnect(); eye = null; }
+    if (!box || landed || calm.matches || !box.animate) return;
+    const legs = box.querySelector('.legs img');
+    legs.style.visibility = 'hidden';
+    eye = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      eye.disconnect();
+      landed = true;
+      legs.style.visibility = '';
+      if (off()) return;
+      legs.animate([{ transform: 'translateY(-102%)', easing: FALL }, { transform: 'none', offset: 0.36, easing: OUT }, { transform: 'scale(1.05, .93)', offset: 0.5, easing: 'ease-in-out' }, { transform: 'none' }], 900);
+      box.querySelector('.card').animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: 0.36, easing: OUT }, { transform: 'translateY(7px) scale(1.004, .984)', offset: 0.5, easing: 'ease-in-out' }, { transform: 'translateY(-2px)', offset: 0.78, easing: 'ease-in-out' }, { transform: 'none' }], 900);
+      const c = box.querySelector('.champ');
+      c.animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: 0.4, easing: OUT }, { transform: 'translateY(-16px)', offset: 0.62, easing: FALL }, { transform: 'none' }], 900);
+    }, { rootMargin: '0px 0px -38% 0px' });
+    eye.observe(box.querySelector('.card'));
+  }
+
+  return { losuj, oslava, vyskok, zij, uklid, cvak, dopad };
 })();
