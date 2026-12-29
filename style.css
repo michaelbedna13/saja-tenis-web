@@ -16,6 +16,7 @@
   --press: #ffd3e2;
   --milk: #fffaf5;
   --line: #d5dfd8;
+  --hot: #d4387b;
   --soft: #44665a;
   --bad: #a3123f;
   --field: var(--pale);
@@ -110,21 +111,15 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
   .logo svg { width: 48px; }
   /* skleněná lišta plave nad obsahem, růžová kapka pod aktivní položkou přejíždí (--i nastavuje app.js) */
   nav { position: fixed; z-index: 4; inset: auto 16px max(20px, env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; gap: 0; padding: 5px; border-radius: 99px; }
-  nav::before { content: ''; position: absolute; inset: 5px auto 5px 5px; width: calc((100% - 10px) / 4); border-radius: 99px; background: rgb(255 181 211 / .88); box-shadow: inset 0 1px 1px rgb(255 255 255 / .75), inset 0 -1px 2px rgb(196 71 122 / .22), 0 1px 4px rgb(12 59 44 / .12); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3, 1.25, .4, 1), opacity .2s ease; }
+  nav::before { content: ''; position: absolute; inset: 5px auto 5px 5px; width: calc((100% - 10px) / 4); border-radius: 99px; background: var(--hot); box-shadow: inset 0 1px 1px rgb(255 255 255 / .4), 0 1px 4px rgb(12 59 44 / .16); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .42s cubic-bezier(.3, 1.25, .4, 1), opacity .2s ease; }
   nav:not(:has([aria-current]))::before { opacity: 0; }
-  nav, main .sum { isolation: isolate; color: var(--ink); background: linear-gradient(rgb(255 255 255 / .62), rgb(255 250 245 / .52)); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .4), inset 0 -10px 16px -10px rgb(255 255 255 / .8), 0 12px 32px -8px rgb(12 59 44 / .38), 0 2px 6px rgb(12 59 44 / .14); }
+  nav, main .sum { isolation: isolate; color: var(--ink); background: linear-gradient(rgb(255 255 255 / .8), rgb(255 250 245 / .72)); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .4), inset 0 -10px 16px -10px rgb(255 255 255 / .8), 0 12px 32px -8px rgb(12 59 44 / .38), 0 2px 6px rgb(12 59 44 / .14); }
   main .sum { background: rgb(255 250 245 / .88); }
   .lom nav { backdrop-filter: url(#lom) blur(5px) saturate(1.8) brightness(1.08); }
   nav a { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 1px; min-height: 56px; border-radius: 99px; font-size: 14px; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
   nav a:focus-visible { outline-offset: -3px; }
-  /* nad tmavou plochou ztmavne sklo a text je bílý, třídu přidává lista.js */
-  nav { transition: color .2s, box-shadow .2s; }
-  nav::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; background: rgb(12 59 44 / .8); opacity: 0; transition: opacity .2s; }
-  nav::before { z-index: -1; }
-  nav.tma::after { opacity: 1; }
-  nav.tma { color: var(--milk); box-shadow: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .22), 0 12px 32px rgb(4 28 20 / .4); }
-  nav.tma a[aria-current] { color: var(--ink); }
-  nav.tma a:not([aria-current]):focus-visible { outline-color: var(--pink); }
+  nav a[aria-current] { color: #fff; }
+  nav a { transition: color .2s; }
   nav a:active svg { transform: scale(.9); }
   nav svg { width: 27px; margin: 0; transition: transform .16s var(--ease); }
   nav span { background: none; }
