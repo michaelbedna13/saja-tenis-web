@@ -186,7 +186,7 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .where b { font-weight: 600; }
 .hot .half { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 /* jméno se zmenší tak, aby se nejdelší slovo (--n písmen) vešlo vedle postavy nebo výsledku */
-.hot .who { font-size: clamp(16px, calc(var(--room, 80cqi) / (var(--n) * .7)), min(var(--top, 13cqi), 52px)); overflow-wrap: anywhere; }
+.hot .who { font-size: clamp(13px, calc(var(--room, 80cqi) / (var(--n) * .7)), min(var(--top, 13cqi), 52px)); overflow-wrap: anywhere; }
 .hot .who b { display: block; }
 .hot.four { --top: 8.4cqi; }
 .hot.four:has(.sketch) .half { max-width: 56%; }
