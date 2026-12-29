@@ -246,6 +246,11 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .hot .who { font-size: clamp(13px, calc(var(--room, 80cqi) / (var(--n) * .7)), min(var(--top, 13cqi), 52px)); overflow-wrap: anywhere; }
 .hot .who b { display: block; }
 .hot.four { --top: 8.4cqi; }
+/* jména na kartách jako nálepka, stejně jako velké nadpisy; odehraný zápas zůstává jen v obrysu */
+@supports (paint-order: stroke fill) {
+  .hot:not(.done) .who { font-size: clamp(13px, calc(var(--room, 80cqi) / (var(--n) * .75)), min(var(--top, 13cqi), 52px)); }
+  .hot:not(.done) .who b { color: #fff; -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .045em; line-height: 1.12; filter: drop-shadow(.06em .08em 0 var(--ink)); }
+}
 .hot.four:has(.sketch) .half { max-width: 56%; }
 .hot.four:has(.sketch) .who { max-width: none; }
 .hot.done { --room: 50cqi; }
