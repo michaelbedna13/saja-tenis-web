@@ -1,4 +1,4 @@
-# Sájův tenis
+# Dvojchyba
 
 Web na pořádání tenisových turnajů: rozlosování na kurty, výsledky, pořadí, celkový žebříček a historie.
 

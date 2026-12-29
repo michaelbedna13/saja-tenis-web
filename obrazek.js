@@ -8,9 +8,9 @@ window.obrazekVysledku = async function (data) {
   const HEAD = { hrac: MILK, hraten: '#ffd3e2', kreten: '#ff8dba' };
   const cats = tables.map((t) => t.cat).filter(Boolean);
   const pics = {};
-  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => { pics[n] = i; ok(); }; i.onerror = ok; i.src = `img/${n}.webp`; });
+  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => { pics[n] = i; ok(); }; i.onerror = ok; i.src = `img/${n}.${n.startsWith('logo') ? 'svg' : 'webp'}`; });
   const sample = 'ŽČŘažčř 0';
-  await Promise.all([load('vitez'), ...cats.flatMap((c) => [load('poz-' + c), load(c), load('hlava-' + c)]),
+  await Promise.all([load('vitez'), load('logo-samolepka'), ...cats.flatMap((c) => [load('poz-' + c), load(c), load('hlava-' + c)]),
     ...['40px "Saja Blok"', '500 40px Figtree', '700 40px Figtree'].map((f) => document.fonts.load(f, sample).catch(() => {}))]);
 
   const cv = document.createElement('canvas');
@@ -122,9 +122,9 @@ window.obrazekVysledku = async function (data) {
 
   /* podpis */
   const f = H - 44;
-  x.beginPath(); x.arc(P + 17, f - 8, 17, 0, 7); x.fillStyle = MILK; x.fill();
-  x.save(); x.translate(P + 17 - 19.4, f - 8 - 19.4); x.scale(1.2125, 1.2125); x.strokeStyle = GREEN; x.lineWidth = 2.2; x.stroke(new Path2D('M7.2 6.2c4 5.5 4 14.1 0 19.6M24.8 6.2c-4 5.5-4 14.1 0 19.6')); x.restore();
-  put('SÁJŮV TENIS', P + 48, f + 2, blok(26), MILK);
+  const sign = pics['logo-samolepka'];
+  if (sign) x.drawImage(sign, P - 6, f - 38, 68, 68 * sign.height / sign.width);
+  put('DVOJCHYBA', P + 74, f + 2, blok(28), MILK);
   if (note) put(note, W - P, f + 1, text(25), MILK, 'right');
   return cv;
 };

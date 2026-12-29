@@ -1,4 +1,4 @@
--- Sájův tenis: vlastní schéma ve sdíleném projektu Supabase.
+-- Dvojchyba: vlastní schéma ve sdíleném projektu Supabase.
 -- Tabulky nejsou přes API vidět. Web volá jen funkce tenis_*: číst může každý, zapisovat jen správce.
 -- Správce nemá účet v auth.users, takže se s ním nedá dostat do jiných aplikací ve stejném projektu.
 -- Výchozí heslo tu schválně není, viz README.

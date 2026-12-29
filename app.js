@@ -423,10 +423,10 @@
     const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
     /* Hlavička je zmenšená podoba webu: název na růžové a vedle něj karty kategorií, které zároveň vysvětlují barvy zápasů. */
     const cats = CATS[view.show] ? [view.show] : t.cats;
-    const fit = (258 - Math.max(1, cats.length) * 45) / (t.name.length * 0.6 * 0.353);
+    const fit = (236 - Math.max(1, cats.length) * 45) / (t.name.length * 0.6 * 0.353);
     const size = fit > 23 ? Math.min(32, fit) : Math.max(13, Math.min(21, fit * 1.7));
     const panel = (c) => `<div class="ps-kat k-${c}"><img class="bg" src="img/poz-${c}.webp" alt=""><strong>${CATS[c]}</strong><img src="img/${c}.webp" alt=""></div>`;
-    return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span></div>${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
+    return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span><img class="ps-logo" src="img/logo.svg" alt=""></div>${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
       <tr><th>Kolo</th>${Array.from({ length: cols }, (_, i) => `<th>Kurt ${i + 1}</th>`).join('')}</tr></thead>
       <tbody>${slots.map((s) => `<tr><th>${shown.filter((m) => m.slot === s).every((m) => m.final) ? '<small>Finále</small>' : s + 1 + '.'}</th>${Array.from({ length: cols }, (_, c) => cell(shown.find((m) => m.slot === s && m.court === c))).join('')}</tr>`).join('')}</tbody></table>`;
   }
@@ -993,7 +993,7 @@
     else html = home();
     app.innerHTML = html;
     const head = app.querySelector('h1');
-    document.title = kind === 'turnaje' || !head ? 'Sájův tenis' : head.textContent + ' | Sájův tenis';
+    document.title = kind === 'turnaje' || !head ? 'Dvojchyba' : head.textContent + ' | Dvojchyba';
     app.querySelectorAll('[data-view-key]').forEach((s) => { s.value = view[s.dataset.viewKey]; });
     const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
     document.querySelectorAll('nav a, .key').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
