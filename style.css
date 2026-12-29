@@ -130,6 +130,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 .champs p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; }
 .champs b { font-size: clamp(44px, 5vw, 72px); line-height: 1.05; letter-spacing: -.022em; overflow-wrap: anywhere; }
 .champs span { font-size: 20px; }
+@media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
   .hero > .wrap { min-height: 0; display: block; padding-block: 20px 0; }
   .hero > .wrap > div, .hero.cup > .wrap > div { width: 100%; }
@@ -289,8 +290,9 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .hist p, .winners span { font-size: 17px; color: var(--soft); }
 .hist .none { grid-column: span 2; margin-top: 10px; }
 .winners { grid-column: span 2; margin-top: 12px; }
-.winners li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 58px; }
-.winners b { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.winners li { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 66px; padding-block: 6px; }
+.winners b, .winners span:not(.mark) { display: block; line-height: 1.3; }
+.winners b { color: var(--ink); font-size: 22px; overflow-wrap: anywhere; }
 .winners .mark { margin: 0; }
 span.mark { display: grid; place-items: center; color: var(--ink); }
 span.mark .ico { width: 32px; height: 32px; margin: 0; }

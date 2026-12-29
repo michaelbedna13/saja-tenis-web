@@ -199,6 +199,7 @@
   };
 
   /* ---------- turnaje ---------- */
+  const wonAs = (c, w) => `${w.length > 1 ? 'Vítězové' : 'Vítěz'} ${c ? 'kategorie' + NB + CATS[c] : 'celého turnaje'}`;
   const winnersOf = (t) => (t.cats.length ? t.cats : [null]).map((c) => ({ c, w: L.standings(t, c).filter((r) => r.rank === 1 && r.played) })).filter((x) => x.w.length);
 
   function facts(t) {
@@ -230,7 +231,7 @@
     /* karta turnaje: název s datem a pod ním vítězové ve stejných sloupcích jako žebříček vedle */
     const line = (x) => {
       const won = x.done ? winnersOf(x) : [];
-      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${c ? CATS[c] : w.length > 1 ? 'Vítězové' : 'Vítěz'}</span></li>`).join('');
+      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${wonAs(c, w)}</span></p></li>`).join('');
       return `<li><a class="card" href="#t-${x.id}"><h3>${esc(x.name)}</h3><p>${date(x.date)}</p>${rows ? `<ul class="winners">${rows}</ul>` : `<p class="none">${x.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
     };
     return `${hero}${t ? upNext(t) : ''}
@@ -334,7 +335,7 @@
     const cats = t.cats.length ? t.cats : [null];
     const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
     const head = t.done
-      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${c ? CATS[c] : w.length > 1 ? 'Vítězové' : 'Vítěz'}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
+      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${wonAs(c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p>${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
         ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div>` : ''}</div>`);
     return `${head}<div class="split${t.done ? ' over' : ''}${view.show ? ' lit' : ''}" data-view="${view.tab}">
