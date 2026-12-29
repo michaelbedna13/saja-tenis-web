@@ -1089,8 +1089,10 @@
     return known ? spots[spot] || 0 : 0;
   }
   const bar = document.querySelector('.top');
-  addEventListener('scroll', () => { if (want === null) spots[spot] = Math.round(scrollY); }, { passive: true });
-  addEventListener('pagehide', () => { try { sessionStorage.setItem(SPOTS, JSON.stringify(Object.fromEntries(Object.entries(spots).slice(-60)))); } catch { /* plné úložiště */ } });
+  const keep = () => { if (want === null) spots[spot] = Math.round(scrollY); };
+  addEventListener('scroll', keep, { passive: true });
+  addEventListener('click', keep, true); /* vytížený telefon posun ohlásí až po klepnutí */
+  addEventListener('pagehide', () => { keep(); try { sessionStorage.setItem(SPOTS, JSON.stringify(Object.fromEntries(Object.entries(spots).slice(-60)))); } catch { /* plné úložiště */ } });
   ['wheel', 'touchstart', 'keydown'].forEach((n) => addEventListener(n, () => { want = null; }, { passive: true }));
   bar.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash && a.hash === location.hash) scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }); });
 

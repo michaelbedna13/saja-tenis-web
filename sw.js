@@ -1,6 +1,6 @@
 /* Web se otevře i bez signálu: všechny soubory se uloží najednou a otevírají se z mobilu.
    Po každé změně souborů spusť `node test/otisk.js`. Přepíše OTISK, a podle něj si mobily stáhnou novou verzi. */
-const OTISK = '306756f92d55';
+const OTISK = 'f873c7e5a763';
 const SOUBORY = [
   './', 'style.css', 'lista.js', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'pohyb.js', 'vyber.js', 'app.js', 'manifest.webmanifest',
   'fonty/saja-blok.woff2', 'fonty/figtree.woff2', 'fonty/figtree-ext.woff2',
