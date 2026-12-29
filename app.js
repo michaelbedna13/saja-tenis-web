@@ -227,8 +227,12 @@
     const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">${ico('plus')}Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
     const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje')}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
       ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div></div>`;
-    const line = (x) => `<li><a href="#t-${x.id}"><div><h3>${esc(x.name)}</h3><p>${date(x.date)}</p></div>
-      <p class="winners">${x.done ? winnersOf(x).map(({ c, w }) => `<span>${c ? catTag(c) : w.length > 1 ? 'Vyhráli' : 'Vyhrál'} <b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b></span>`).join('') || 'Bez výsledků' : 'Rozehráno'}</p></a></li>`;
+    /* karta turnaje: název s datem a pod ním vítězové ve stejných sloupcích jako žebříček vedle */
+    const line = (x) => {
+      const won = x.done ? winnersOf(x) : [];
+      const rows = won.map(({ c, w }) => `<li>${c ? mark(c) : `<span class="mark">${ico('pohar')}</span>`}<b>${w.map((r) => esc(name(r.id))).join(' a' + NB)}</b><span>${c ? CATS[c] : w.length > 1 ? 'Vítězové' : 'Vítěz'}</span></li>`).join('');
+      return `<li><a class="card" href="#t-${x.id}"><h3>${esc(x.name)}</h3><p>${date(x.date)}</p>${rows ? `<ul class="winners">${rows}</ul>` : `<p class="none">${x.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
+    };
     return `${hero}${t ? upNext(t) : ''}
       ${live.length > 1 ? `<section><div class="wrap"><div class="head"><h2>Další rozehrané</h2></div><ul class="hist">${live.slice(1).map(line).join('')}</ul></div></section>` : ''}
       ${done.length || t ? `<section class="low"><div class="wrap duo"><div><div class="head"><h2>Dřívější turnaje</h2></div>${done.length ? `<ul class="hist">${done.map(line).join('')}</ul>` : '<p class="soft">Tady se objeví každý ukončený turnaj i s vítězi.</p>'}</div>${topFive()}</div></section>` : ''}`;
