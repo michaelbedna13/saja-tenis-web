@@ -343,7 +343,37 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .arrows button:first-child .ico { scale: -1 1; }
 .reel { --edge: max(var(--pad), calc((100vw - clamp(1320px, 82vw, 1720px)) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: clamp(280px, 27vw, 420px); justify-content: start; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); padding: 6px var(--edge); margin-block: -6px; scrollbar-width: none; }
 .reel::-webkit-scrollbar { display: none; }
-.reel.all { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); overflow: visible; padding-inline: var(--pad); }
+/* všechny turnaje podle let */
+.year { display: grid; grid-template-columns: 220px 1fr; gap: 0 32px; padding-top: 20px; border-top: 3px solid var(--ink); }
+.year + .year { margin-top: 48px; }
+.year > div { position: sticky; top: 96px; align-self: start; padding-bottom: 20px; }
+.year h3 { font-size: 44px; line-height: 1; }
+.year p { margin-top: 6px; font-size: 17px; color: var(--soft); }
+.year ul { list-style: none; margin: -12px 0 0; padding: 0; }
+.year li + li { border-top: 1px solid rgb(12 59 44 / .16); }
+.year a { display: grid; grid-template-columns: 68px minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 4px 16px; min-height: 60px; margin: 0 -16px; padding: 8px 16px; border-radius: 14px; text-decoration: none; }
+.year time { font-size: 17px; color: var(--soft); font-variant-numeric: lining-nums tabular-nums; }
+.year b { font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.year a > span { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 18px; line-height: 1.25; }
+.year a > span > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.year a img { flex: none; width: 32px; height: 32px; object-fit: contain; }
+.year a svg { flex: none; width: 24px; height: 24px; margin: 0 4px; }
+@media (hover: hover) { .year a:hover { background: var(--pale); } .year a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } }
+@media (max-width: 1000px) { .year { grid-template-columns: 124px 1fr; gap: 0 24px; } }
+@media (max-width: 760px) {
+  .year { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+  .year + .year { margin-top: 32px; }
+  .year > div { position: static; display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 10px; }
+  .year h3 { font-size: 34px; }
+  .year p { margin: 0; }
+  .year ul { margin: 0; }
+  .year a { grid-template-columns: minmax(0, 1fr) auto; min-height: 76px; padding-block: 10px; }
+  .year time { order: 1; align-self: start; line-height: 24px; }
+  .year b { font-size: 19px; }
+  .year a > span { order: 2; grid-column: 1 / -1; font-size: 17px; gap: 2px 18px; }
+  .year a img { width: 26px; height: 26px; }
+  .year a svg { width: 20px; height: 20px; margin: 0 3px; }
+}
 .reel > li { display: grid; scroll-snap-align: start; }
 .reel .card { display: flex; flex-direction: column; padding: 0 26px 26px; text-decoration: none; }
 .reel h3 { font-size: 26px; overflow-wrap: anywhere; }
@@ -384,6 +414,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 }
 .fivebox { position: relative; padding-top: 40px; }
 .legs { position: absolute; z-index: 1; left: min(38%, 480px); top: calc(-1 * var(--part)); width: 104px; height: calc(var(--part) + 104px); overflow: hidden; pointer-events: none; }
+.low:has(.year) + .low .legs { display: none; }
 .legs img { position: absolute; bottom: 0; width: 100%; transform-origin: 50% 100%; }
 .fivebox .card { position: relative; padding: 48px 56px 40px; background: var(--green); color: var(--milk); transform-origin: 50% 100%; }
 .fivebox h2 { font-size: clamp(34px, 3.4vw, 48px); }
@@ -392,7 +423,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 /* vítěz stojí na spodní hraně karty a pohárem přesahuje nahoru */
 .champ { position: absolute; right: clamp(24px, 6vw, 110px); bottom: 0; height: calc(100% + 58px); pointer-events: none; }
 .fivebox .first i { background: var(--pink); color: var(--ink); }
-.five { display: grid; grid-template-columns: 52px fit-content(24ch) max-content; width: fit-content; max-width: calc(100% - 400px); }
+.five { display: grid; grid-template-columns: 52px fit-content(460px) max-content; width: fit-content; max-width: calc(100% - 400px); }
 .five li, .five a { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
 .five a { min-height: 58px; font-size: 26px; text-decoration: none; }
 .five b { font-weight: 600; line-height: 1.2; padding: 6px 56px 6px 0; overflow-wrap: anywhere; }
@@ -401,7 +432,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .five .first b { font-size: clamp(40px, 4vw, 56px); line-height: 1.02; }
 .five .first b.long { font-size: clamp(28px, 2.8vw, 38px); }
 .five .first span { font-weight: 700; }
-@media (max-width: 1000px) { .champ { right: 28px; height: 78%; } .five { max-width: calc(100% - 270px); } }
+@media (max-width: 1000px) { .champ { right: 28px; height: 78%; } .five { max-width: calc(100% - 270px); } .fivebox:has(.five .long) .champ { display: none; } .fivebox:has(.five .long) .five { max-width: none; } }
 @media (max-width: 760px) {
   .head .row { gap: 16px; }
   .arrows { display: none; }

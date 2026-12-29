@@ -268,12 +268,24 @@
     return `<li><a class="card" href="#t-${t.id}"><span class="scene ${s}" aria-hidden="true">${sky}<span class="cast n${who.length}">${who.map((c) => `<img class="${c}" src="img/${c}.webp" alt="" loading="lazy">`).join('')}</span></span>
       <h3>${esc(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
   }
-  /* Řada karet do strany. Od pěti turnajů jde rozbalit na všechny najednou. */
+  /* Řada karet do strany. Od pěti turnajů jde přepnout na seznam podle let. */
   function reel(id, name, list) {
     const all = view.all === id && list.length > 4;
-    return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><div class="row">${list.length > 4 ? `<button class="link" id="all-${id}" data-do="all" data-v="${id}" aria-expanded="${all}">${all ? 'Zpátky do řady' : 'Ukázat všechny'}</button>` : ''}
+    return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><div class="row">${list.length > 4 ? `<button class="link" id="all-${id}" data-do="all" data-v="${id}" aria-expanded="${all}">${all ? 'Zpátky na karty' : 'Ukázat všechny'}</button>` : ''}
       <span class="arrows"${all ? ' hidden' : ''}><button id="prev-${id}" data-do="slide" data-v="-1" aria-label="Předchozí turnaje">${ico('sipka')}</button><button id="next-${id}" data-do="slide" data-v="1" aria-label="Další turnaje">${ico('sipka')}</button></span></div></div></div>
-      <ul class="reel${all ? ' all wrap' : list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul></section>`;
+      ${all ? years(list) : `<ul class="reel${list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul>`}</section>`;
+  }
+  /* Seznam podle let: na řádku den, název a vítězové. */
+  function years(list) {
+    const line = (t) => {
+      const [, m, d] = t.date.split('-').map(Number);
+      const won = t.done ? winnersOf(t) : [];
+      return `<li><a href="#t-${t.id}"><time datetime="${t.date}">${d}.${NB}${m}.</time><b>${esc(t.name)}</b><span>${won.map(({ c, w }) => `<span>${c ? `<img src="img/hlava-${c}.webp" alt="${CATS[c]}:" width="32" height="32">` : ico('pohar')}${wonBy(w)}</span>`).join('') || (t.done ? 'Bez výsledků' : 'Rozehráno')}</span></a></li>`;
+    };
+    return `<div class="wrap">${[...new Set(list.map((t) => t.date.slice(0, 4)))].map((y) => {
+      const of = list.filter((t) => t.date.startsWith(y));
+      return `<div class="year"><div><h3>${y}</h3><p>${pl(of.length, 'turnaj', 'turnaje', 'turnajů')}</p></div><ul>${of.map(line).join('')}</ul></div>`;
+    }).join('')}</div>`;
   }
   const pos = {};
   /* Šipky zhasnou na krajích a zmizí, když se všechny karty vejdou. */

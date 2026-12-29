@@ -54,3 +54,7 @@ Stránka `merch/` je v menu vedle turnajů. Hlavičku, menu, písmo a barvy bere
 ## Diplomy
 
 U ukončeného turnaje jdou vytisknout diplomy na A4: jeden za každé první místo a jeden za účast pro posledního v nejnižší kategorii. Skládá je `diplomas()` v `app.js`, vzhled je na konci `style.css`.
+
+## Historie
+
+Na úvodu jsou dřívější turnaje jako karty do strany. Od pěti turnajů jde přepnout na seznam podle let, skládá ho `years()` v `app.js`.
