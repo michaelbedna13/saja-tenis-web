@@ -18,13 +18,21 @@ window.obrazekVysledku = async function (data) {
   const x = cv.getContext('2d');
   const blok = (s) => `${s}px "Saja Blok", Figtree, sans-serif`;
   const text = (s, w = 500) => `${w} ${s}px Figtree, Arial, sans-serif`;
-  const wide = (s, font) => { x.font = font; return x.measureText(s).width; };
+  const wide = (s, font, gap = 0) => { x.font = font; return x.measureText(s).width + s.length * gap; };
   const put = (s, left, base, font, color, align = 'left') => { x.font = font; x.fillStyle = color; x.textAlign = align; x.fillText(s, left, base); };
+  /* Stejná nálepka jako nadpisy na webu: stín, tmavá linka a bílá výplň. Písmena po jednom, prostrkání canvasu neumí všechny prohlížeče. */
+  const sticker = (s, left, base, size) => {
+    x.font = blok(size); x.textAlign = 'left'; x.lineJoin = 'round'; x.lineWidth = size * 0.125; x.strokeStyle = INK;
+    const at = [...s].map((c, i, all) => [c, left + x.measureText(all.slice(0, i + 1).join('')).width - x.measureText(c).width + i * size * 0.04]);
+    const each = (fn, dx, dy) => at.forEach(([c, l]) => x[fn](c, l + dx, base + dy));
+    x.fillStyle = INK; each('strokeText', size * 0.065, size * 0.08); each('fillText', size * 0.065, size * 0.08);
+    each('strokeText', 0, 0); x.fillStyle = '#fff'; each('fillText', 0, 0);
+  };
   const box = (l, t, w, h, r) => { x.beginPath(); x.roundRect(l, t, w, h, r); };
   /* Láme jen v mezerách, nedělitelné nechává být. */
-  const wrap = (s, max, font) => {
+  const wrap = (s, max, font, gap = 0) => {
     const out = [];
-    for (const w of s.split(' ')) { const last = out[out.length - 1]; if (last !== undefined && wide(last + ' ' + w, font) <= max) out[out.length - 1] = last + ' ' + w; else out.push(w); }
+    for (const w of s.split(' ')) { const last = out[out.length - 1]; if (last !== undefined && wide(last + ' ' + w, font, gap) <= max) out[out.length - 1] = last + ' ' + w; else out.push(w); }
     return out;
   };
   /* Největší stupeň, při kterém se text vejde na šířku i do počtu řádků. */
@@ -52,8 +60,8 @@ window.obrazekVysledku = async function (data) {
   const ratio = pic ? pic.width / pic.height : 0;
   const head = cats.length ? 116 : 0;
   const block = (size, max) => {
-    const set = winners.map((w) => ({ l: wrap(w.text.toUpperCase(), max, blok(size)), s: w.label.flatMap((s) => wrap(s, max, text(27))) }));
-    return { set, tall: set.reduce((n, w) => n + w.l.length * size * 1.05 + 10 + w.s.length * 34, 0) + (set.length - 1) * 34, fits: set.every((w) => w.l.every((l) => wide(l, blok(size)) <= max)) };
+    const set = winners.map((w) => ({ l: wrap(w.text.toUpperCase(), max - size * 0.16, blok(size), size * 0.04), s: w.label.flatMap((s) => wrap(s, max, text(27))) }));
+    return { set, tall: set.reduce((n, w) => n + w.l.length * size * 1.12 + 10 + w.s.length * 34, 0) + (set.length - 1) * 34, fits: set.every((w) => w.l.every((l) => wide(l, blok(size), size * 0.04) <= max - size * 0.16)) };
   };
   const side = (ph) => W - P - ph * ratio - 34 - 24 - head;
   /* Když se vítězové nevejdou ani malým písmem, obrázek se natáhne. */
@@ -80,9 +88,9 @@ window.obrazekVysledku = async function (data) {
   }
   set.forEach((w, i) => {
     const face = pics['hlava-' + winners[i].cat];
-    const h = w.l.length * size * 1.05 + 10 + w.s.length * 34;
+    const h = w.l.length * size * 1.12 + 10 + w.s.length * 34;
     if (face) x.drawImage(face, P - 8, y + h / 2 - 50, 100, 100);
-    w.l.forEach((l) => { y += size * 1.05; put(l, P + head, y - size * 0.16, blok(size), INK); });
+    w.l.forEach((l) => { y += size * 1.12; sticker(l, P + head, y - size * 0.18, size); });
     y += 10;
     w.s.forEach((l) => { y += 34; put(l, P + head, y - 8, text(27), INK); });
     y += 34;
@@ -105,7 +113,7 @@ window.obrazekVysledku = async function (data) {
       if (bg) { const k = Math.max(cw / bg.width, 150 / bg.height); x.drawImage(bg, l + (cw - bg.width * k) / 2, at + (150 - bg.height * k) * 0.3, bg.width * k, bg.height * k); }
       const who = pics[t.cat];
       if (who) { const w = cols === 3 ? 138 : 170; x.drawImage(who, l + cw - w - 8, at + 8, w, w * who.height / who.width); }
-      put(t.label.toUpperCase(), l + pad, at + 128, blok(cols === 3 ? 30 : 38), INK);
+      sticker(t.label.toUpperCase(), l + pad, at + 126, cols === 3 ? 31 : 40);
       x.restore();
       at += 166;
     }
