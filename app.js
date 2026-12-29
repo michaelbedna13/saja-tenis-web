@@ -432,10 +432,10 @@
     const words = el.textContent.toUpperCase().split(' ');
     const max = el.closest('.dip-u') ? 142 : 152;
     for (let mm = 47; mm > 9; mm--) {
-      const w = (s) => g.measureText(s).width / 100 * mm;
+      const w = (s) => (g.measureText(s).width / 100 + s.length * 0.04 + 0.16) * mm;
       let rows = 1, line = '';
       words.forEach((x) => { const next = line ? line + ' ' + x : x; if (line && w(next) > max) { rows++; line = x; } else line = next; });
-      if (words.every((x) => w(x) <= max) && rows * mm * 1.02 <= 74) { el.style.fontSize = mm + 'mm'; return; }
+      if (words.every((x) => w(x) <= max) && rows * mm * 1.12 <= 78) { el.style.fontSize = mm + 'mm'; return; }
     }
     el.style.fontSize = '10mm';
   }
@@ -464,7 +464,7 @@
     const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
     /* Hlavička je zmenšená podoba webu: název na růžové a vedle něj karty kategorií, které zároveň vysvětlují barvy zápasů. */
     const cats = CATS[view.show] ? [view.show] : t.cats;
-    const fit = (236 - Math.max(1, cats.length) * 45) / (t.name.length * 0.6 * 0.353);
+    const fit = (236 - Math.max(1, cats.length) * 45) / (t.name.length * 0.65 * 0.353);
     const size = fit > 23 ? Math.min(32, fit) : Math.max(13, Math.min(21, fit * 1.7));
     const panel = (c) => `<div class="ps-kat k-${c}"><img class="bg" src="img/poz-${c}.webp" alt=""><strong>${CATS[c]}</strong><img src="img/${c}.webp" alt=""></div>`;
     return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span><img class="ps-logo" src="img/logo.svg" alt=""></div>${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
@@ -660,7 +660,7 @@
   const ranked = (k, f) => totals(f).sort((a, b) => b[k] - a[k] || b.points - a.points || b.games - a.games || name(a.id).localeCompare(name(b.id), 'cs'));
   function top3(list, k) {
     const val = (x) => ({ points: pl(x.points, 'bod', 'body', 'bodů'), played: zap(x.played), win: pl(x.win, 'výhra', 'výhry', 'výher'), loss: pl(x.loss, 'prohra', 'prohry', 'proher'), rate: pct(x), games: signed(x.games) + NB + 'gemů', tours: pl(x.tours, 'turnaj', 'turnaje', 'turnajů'), titles: x.titles + '×' + NB + 'první' }[k]);
-    return list.length < 3 ? '' : `<ol class="top3">${list.slice(0, 3).map((x, i) => `<li${i ? '' : ' class="first"'}><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${val(x)}</span></a></li>`).join('')}</ol>`;
+    return list.length < 3 ? '' : `<ol class="top3">${list.slice(0, 3).map((x, i) => `<li${i ? '' : ' class="first"'} style="--n:${Math.max(4, ...name(x.id).split(/\s+/).map((w) => w.length))}"><a href="#h-${x.id}"><i>${i + 1}</i>${nm(x.id)}<span>${val(x)}</span></a></li>`).join('')}</ol>`;
   }
   function ladder() {
     const years = [...new Set(state.tournaments.map((t) => t.date.slice(0, 4)))].sort().reverse();
