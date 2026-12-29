@@ -117,6 +117,14 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
   .lom nav { backdrop-filter: url(#lom) blur(5px) saturate(1.8) brightness(1.08); }
   nav a { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 1px; min-height: 56px; border-radius: 99px; font-size: 14px; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
   nav a:focus-visible { outline-offset: -3px; }
+  /* nad tmavou plochou ztmavne sklo a text je bílý, třídu přidává lista.js */
+  nav { transition: color .2s, box-shadow .2s; }
+  nav::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; background: rgb(12 59 44 / .8); opacity: 0; transition: opacity .2s; }
+  nav::before { z-index: -1; }
+  nav.tma::after { opacity: 1; }
+  nav.tma { color: var(--milk); box-shadow: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .22), 0 12px 32px rgb(4 28 20 / .4); }
+  nav.tma a[aria-current] { color: var(--ink); }
+  nav.tma a:not([aria-current]):focus-visible { outline-color: var(--pink); }
   nav a:active svg { transform: scale(.9); }
   nav svg { width: 27px; margin: 0; transition: transform .16s var(--ease); }
   nav span { background: none; }

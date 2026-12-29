@@ -10,6 +10,31 @@
   /* iPhone zákaz přibližování v hlavičce stránky nebere, proto se gesto zastaví tady */
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+  /* Menu na mobilu: podle barvy pod ním se přepne na tmavé sklo s bílým textem. */
+  const menu = document.querySelector('nav');
+  const dark = (x, y) => {
+    for (const e of document.elementsFromPoint(x, y)) {
+      if (menu.contains(e)) continue;
+      const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number);
+      if (c.length < 4 || c[3] > .5) return c[0] * .3 + c[1] * .59 + c[2] * .11 < 110;
+    }
+    return false;
+  };
+  let wait = 0;
+  const under = () => {
+    wait = 0;
+    if (getComputedStyle(menu).position !== 'fixed') return menu.classList.remove('tma');
+    const r = menu.getBoundingClientRect();
+    const n = [.1, .3, .5, .7, .9].filter((k) => dark(r.left + r.width * k, r.top + r.height / 2)).length;
+    menu.classList.toggle('tma', n > 2);
+  };
+  const look = () => { if (!wait) wait = requestAnimationFrame(under); };
+  addEventListener('scroll', look, { passive: true });
+  addEventListener('resize', look);
+  addEventListener('pageshow', look);
+  new MutationObserver(() => { look(); setTimeout(look, 700); }).observe(document.querySelector('main'), { childList: true });
+  look();
+
   /* Lom světla na okraji skleněné lišty. SVG filtr na pozadí umí jen Chromium, jinde zůstává rozostření z CSS. */
   if (navigator.userAgentData && window.ResizeObserver) {
     const bar = document.querySelector('nav');
