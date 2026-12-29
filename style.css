@@ -113,8 +113,16 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 }
 
 /* úvod: hráč stojí na hraně růžové a zelené */
-.hero { position: relative; display: flow-root; background: var(--pink); }
-.hero::after { content: ''; position: absolute; right: max(0px, calc(50vw - 660px)); bottom: 0; height: min(105%, 58vw); aspect-ratio: 1370 / 1339; background: url(img/uvod.webp) 100% 100% / contain no-repeat; }
+.hero { position: relative; display: flow-root; overflow-x: clip; background: var(--pink); }
+.kresba { position: absolute; right: max(0px, calc(50vw - 660px)); bottom: 0; height: min(110%, 60.6vw); aspect-ratio: 1370 / 1399; }
+.kresba > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* průhledné okraje kresby nesmí krýt odkazy v liště, ťuknout jde jen na postavu */
+.kresba, .kresba > img { pointer-events: none; }
+.kresba::before { content: ''; position: absolute; z-index: 1; inset: 26% 0 0; pointer-events: auto; }
+.kresba .raketa { transform-origin: 54.7% 59.3%; }
+.kresba .telo { transform-origin: 78% 100%; }
+.kresba > .air { inset: auto; height: auto; rotate: var(--r); animation: snes 2.6s var(--d) cubic-bezier(.3, .4, .3, 1) backwards; }
+@keyframes snes { from { opacity: 0; transform: translate(60%, -420%) rotate(-150deg); } 30% { opacity: 1; } }
 .hero > .wrap { min-height: clamp(560px, 46vw, 860px); display: flex; align-items: center; padding-block: 24px 72px; }
 .hero > .wrap > div { position: relative; z-index: 1; width: min(38%, 520px); }
 .hero h1 { font-size: clamp(56px, 6.4vw, 92px); line-height: .98; }
@@ -125,7 +133,8 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 .demo { margin-top: 16px; font-size: 16px; }
 .demo .link { font-weight: 400; }
 .demo a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 6px; }
-.hero.cup::after { right: max(56px, calc(50vw - 580px)); height: min(98%, 48vw); aspect-ratio: 520 / 840; background-image: url(img/vitez.webp); }
+.hero.cup { overflow: clip; }
+.cup .kresba { right: max(56px, calc(50vw - 580px)); height: min(98%, 48vw); aspect-ratio: 520 / 840; }
 .hero.cup > .wrap > div { width: min(52%, 680px); }
 .hero.cup h1 { font-size: clamp(30px, 2.8vw, 40px); }
 .champs { margin-top: 28px; display: grid; gap: 14px; }
@@ -136,8 +145,8 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 @media (max-width: 760px) {
   .hero > .wrap { min-height: 0; display: block; padding-block: 20px 0; }
   .hero > .wrap > div, .hero.cup > .wrap > div { width: 100%; }
-  .hero::after { position: static; display: block; width: min(94%, 420px); height: auto; margin: 8px 0 0 auto; }
-  .hero.cup::after { width: min(68%, 280px); height: auto; margin: 28px auto 0; }
+  .kresba { position: relative; right: 0; width: min(94%, 420px); height: auto; margin: 0 0 0 auto; }
+  .cup .kresba { right: 0; width: min(68%, 280px); height: auto; margin: 28px auto 0; }
 }
 
 /* hlavička ostatních stránek */
@@ -176,7 +185,7 @@ button.court { cursor: pointer; }
 .courts.n3 { grid-template-columns: repeat(3, 1fr); }
 .courts.n4 { grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .courts.nx { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
-.court.hot { container-type: inline-size; display: grid; border-radius: 24px; transition: transform .16s var(--ease); }
+.court.hot { position: relative; container-type: inline-size; display: grid; border-radius: 24px; transition: transform .16s var(--ease); }
 button.court.hot:active { transform: scale(.99); }
 .pane { display: flex; flex-direction: column; padding: 26px 28px 30px; border-radius: 24px; background: var(--pink); color: var(--ink); }
 button .pane { min-height: 264px; padding-bottom: 22px; }
@@ -187,6 +196,11 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .k-hrac .pane { background-position: 50% 0; }
 .k-hraten .pane, .cat-head.k-hraten { background-color: var(--press); background-image: url(img/poz-hraten.webp); }
 .k-kreten .pane, .cat-head.k-kreten { background-color: var(--deep); background-image: url(img/poz-kreten.webp); }
+.pane .sketch img { display: block; width: 100%; }
+.pane .sketch img + img { position: absolute; inset: 0; }
+.pane .sketch, .pane .sketch img { transform-origin: 50% 100%; }
+.peek { position: absolute; z-index: 3; right: 26px; bottom: 100%; width: 116px; height: 104px; overflow: hidden; pointer-events: none; }
+.peek img { display: block; width: 100%; padding: 4px 4px 0; filter: drop-shadow(2px 0 var(--milk)) drop-shadow(-2px 0 var(--milk)) drop-shadow(0 -2px var(--milk)); }
 .hot:has(.sketch) { --room: 50cqi; }
 .hot:has(.sketch) .who { max-width: 60%; }
 .where { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 22px; font-size: 17px; }
@@ -507,6 +521,23 @@ dialog[open]::backdrop { opacity: 1; transition-duration: .22s; }
 dialog:not([open]) { pointer-events: none; }
 .toast { transition: opacity .22s var(--ease), translate .22s var(--ease); }
 @starting-style { .toast { opacity: 0; translate: -50% 14px; } }
+/* losování a míčky na konci turnaje leží nad celou stránkou */
+.rain { position: fixed; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none; }
+.los { position: fixed; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: stretch; grid-template-columns: min(100% - 40px, 1180px); overflow: hidden; background: var(--green); color: var(--milk); cursor: pointer; -webkit-user-select: none; user-select: none; }
+.los-in { display: grid; gap: 28px; }
+.los-h { font: 400 clamp(44px, 6vw, 84px)/1.04 var(--blok); text-transform: uppercase; }
+.los-g { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 18px; }
+.los-c { padding: 18px 20px 20px; border-radius: 24px; background: var(--pink); color: var(--ink); }
+.los-c.k-hraten { background: var(--press); }
+.los-c.k-kreten { background: var(--deep); }
+.los-c p { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 16px; }
+.los-c div { display: grid; justify-items: start; gap: 6px; }
+.los-c div + div { margin-top: 10px; padding-top: 10px; border-top: 1.5px solid var(--ink); }
+.los strong { position: relative; z-index: 1; max-width: 100%; padding: 6px 16px; border-radius: 99px; background: var(--milk); color: var(--ink); font-size: 19px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
+.los-r { position: absolute; left: 50%; top: 50%; }
+.los-r strong { position: absolute; max-width: 260px; }
+.los-s { position: absolute; inset: auto 0 max(22px, env(safe-area-inset-bottom)); text-align: center; font-size: 16px; }
+@media (max-width: 760px) { .los-in { gap: 20px; } .los-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 12px; } .los-c { padding: 14px 16px 16px; border-radius: 20px; } .los strong { font-size: 17px; padding: 5px 13px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::backdrop { transition: none !important; animation: none !important; } }
 
 .sheet { display: none; }
@@ -518,7 +549,7 @@ dialog:not([open]) { pointer-events: none; }
   .mark { display: none; }
   html, body { display: block; min-height: 0; padding: 0; background: none; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .top, .foot, .toast, .warn, .demo, nav, dialog { display: none !important; }
+  .top, .foot, .toast, .warn, .demo, nav, dialog, .los, .rain { display: none !important; }
   main { padding: 0; }
   main:has(.sheet) > :not(.sheet) { display: none; }
   .sheet { display: table; table-layout: fixed; width: 100%; color: #000; border-collapse: collapse; }
