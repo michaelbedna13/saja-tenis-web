@@ -374,15 +374,27 @@
     const slots = [...new Set(shown.map((m) => m.slot))].sort((a, b) => a - b);
     const boxes = Math.max(t.sets, mostSets(shown));
     /* Zápasy se rozdělí na stránky rovnoměrně a řádky se natáhnou, aby byl papír využitý. */
-    const perPage = Math.ceil(slots.length / Math.ceil(slots.length / (cols > 5 || (t.type === 'double' && cols > 2) ? 9 : 13)));
-    const h = Math.min(26, 160 / perPage);
-    const line = Math.min(cols < 5 ? 8 : 6.5, (h - (t.cats.length ? 6.2 : 2.6)) / 2 - (cols > 3 ? 1.2 : 0)); /* rezerva na dvouřádková jména */
-    const font = Math.min(cols < 4 ? (t.type === 'double' && cols > 2 ? 13 : 17) : cols < 5 ? 14 : cols < 6 ? 12 : 10, line * 2.5);
-    const box = boxes === 1 ? Math.max(9, line * 1.6) : cols < 5 ? Math.max(6, line * 1.1) : 4.6;
+    const tight = cols > 5;
+    const perPage = Math.ceil(slots.length / Math.ceil(slots.length / (tight || (t.type === 'double' && cols > 2) ? 9 : 12)));
+    const h = Math.min(25, 151 / perPage - 1.8);
+    const line = Math.min(cols < 5 ? 8.5 : 6.5, (h - (tight && t.cats.length ? 6.4 : 1.8)) / 2 - (tight ? 0.9 : cols > 3 ? 1.7 : 0)); /* rezerva na dvouřádková jména */
+    const font = Math.min(cols < 4 ? (t.type === 'double' && cols > 2 ? 13 : 18) : cols < 5 ? 13 : cols < 6 ? 11.5 : boxes > 1 ? 8.8 : 10, line * 2.5);
+    const box = boxes === 1 ? Math.max(9, line * 1.5) : cols < 5 ? Math.max(6, line * 1.1) : tight ? 4.2 : 4.6;
+    const face = Math.min(h - 2, cols < 4 ? 13 : cols < 5 ? 9.5 : 7.5);
     const side = (m, ids, i) => `<div class="ps-side"><span>${ids.map(nm).join(', ')}</span>${Array.from({ length: boxes }, (_, k) => `<i>${m.sets && m.sets[k] ? m.sets[k][i] : ''}</i>`).join('')}</div>`;
-    const cell = (m) => (m ? `<td>${t.cats.length ? `<div class="ps-cat">${catTag(catOf(t, m.a[0]))}</div>` : ''}${side(m, m.a, 0)}${side(m, m.b, 1)}</td>` : '<td></td>');
+    const cell = (m) => {
+      if (!m) return '<td class="none"></td>';
+      const c = catOf(t, m.a[0]);
+      const head = c ? `<img src="img/hlava-${c}.webp" alt="">` : '';
+      return `<td class="${m.final ? 'fin' : c ? 'k-' + c : ''}"><div class="ps-m">${tight ? '' : head}<div>${tight && c ? `<div class="ps-cat">${head}${CATS[c]}</div>` : ''}${side(m, m.a, 0)}${side(m, m.b, 1)}</div></div></td>`;
+    };
     const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
-    return `<table class="sheet${cols > 5 ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><svg class="ball" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5"/><path d="M7.5 7c5 4.5 5 13.5 0 18M24.5 7c-5 4.5-5 13.5 0 18"/></svg><b style="font-size:${Math.max(14, Math.min(25, 740 / t.name.length)).toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span></div></th></tr>
+    /* Hlavička je zmenšená podoba webu: název na růžové a vedle něj karty kategorií, které zároveň vysvětlují barvy zápasů. */
+    const cats = CATS[view.show] ? [view.show] : t.cats;
+    const fit = (258 - Math.max(1, cats.length) * 45) / (t.name.length * 0.6 * 0.353);
+    const size = fit > 23 ? Math.min(32, fit) : Math.max(13, Math.min(21, fit * 1.7));
+    const panel = (c) => `<div class="ps-kat k-${c}"><img class="bg" src="img/poz-${c}.webp" alt=""><strong>${CATS[c]}</strong><img src="img/${c}.webp" alt=""></div>`;
+    return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span></div>${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
       <tr><th>Kolo</th>${Array.from({ length: cols }, (_, i) => `<th>Kurt ${i + 1}</th>`).join('')}</tr></thead>
       <tbody>${slots.map((s) => `<tr><th>${shown.filter((m) => m.slot === s).every((m) => m.final) ? '<small>Finále</small>' : s + 1 + '.'}</th>${Array.from({ length: cols }, (_, c) => cell(shown.find((m) => m.slot === s && m.court === c))).join('')}</tr>`).join('')}</tbody></table>`;
   }
