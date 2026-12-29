@@ -50,3 +50,7 @@ on conflict (id) do update set heslo = excluded.heslo;
 ## Merch
 
 Stránka `merch/` je v menu vedle turnajů. Hlavičku, menu, písmo a barvy bere ze `style.css` a `lista.js`, vlastní vzhled má v `merch/merch.css` a stojan s oblečením v `merch/stojan.js`. Kvůli velikosti (12 MB) se neukládá do mobilu, bez signálu se místo ní ukáže odkaz zpátky na turnaje.
+
+## Diplomy
+
+U ukončeného turnaje jdou vytisknout diplomy na A4: jeden za každé první místo a jeden za účast pro posledního v nejnižší kategorii. Skládá je `diplomas()` v `app.js`, vzhled je na konci `style.css`.

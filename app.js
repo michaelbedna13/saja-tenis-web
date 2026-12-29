@@ -390,13 +390,42 @@
     const cats = t.cats.length ? t.cats : [null];
     const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
     const head = t.done
-      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p><div class="row">${winnersOf(t).length ? `<button class="btn" data-do="picture">${ico('sdilet')}Obrázek do chatu</button>` : ''}${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div><div class="kresba" aria-hidden="true"><img src="img/vitez.webp" alt=""></div></div>`
+      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p><div class="row">${winnersOf(t).length ? `<button class="btn" data-do="picture">${ico('sdilet')}Obrázek do chatu</button>${DEMO ? '' : `<button class="link" data-do="diplom">${ico('tisk')}Vytisknout diplomy</button>`}` : ''}${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div><div class="kresba" aria-hidden="true"><img src="img/vitez.webp" alt=""></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
         ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div>` : ''}</div>`);
     return `${head}<div class="split${t.done ? ' over' : ''}${view.show ? ' lit' : ''}" data-view="${view.tab}">
       <div class="wrap"><div class="tabs seg">${[['rozpis', 'Rozpis'], ['poradi', 'Pořadí']].map(([k, l]) => `<button data-do="tab" data-v="${k}" aria-pressed="${view.tab === k}">${l}</button>`).join('')}</div></div>
       ${t.done ? side + now : now + rest + side + past}</div>
-      ${admin ? '<div class="wrap"><button class="link" data-do="deltour">Smazat turnaj</button></div>' : ''}${printSheet(t, shown)}`;
+      ${admin ? '<div class="wrap"><button class="link" data-do="deltour">Smazat turnaj</button></div>' : ''}${printSheet(t, shown)}${t.done && !DEMO ? diplomas(t) : ''}`;
+  }
+
+  /* Diplomy na A4: jeden za každé první místo a jeden za účast pro posledního v nejnižší kategorii. */
+  function diplomas(t) {
+    const [y, m, d] = t.date.split('-').map(Number);
+    const day = new Date(y, m - 1, d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/(\d+\.) /, '$1' + NB);
+    const where = (c) => `${c ? ` v${NB}kategorii ${CATS[c]}` : t.type === 'double' ? ` ve${NB}čtyřhře` : ''}</strong><br>na${NB}turnaji ${esc(t.name.replace(/(^| )([ksvzouai]) /gi, '$1$2' + NB))}, ${day.replaceAll(' ', NB)}`;
+    const page = (cls, head, r, c, place, img) => `<section class="dip ${cls}"><img class="dip-bg" src="img/poz-${c || 'hrac'}.webp" alt=""><div><h2>${head}</h2><b class="dip-n">${esc(teamText(r.id))}</b><p><strong>${place}${where(c)}</p></div>
+      <footer><img src="img/logo.svg" alt=""><strong>Dvojchyba</strong><span>Podpis</span></footer><img class="dip-k" src="img/${img}.webp" alt=""></section>`;
+    const first = winnersOf(t).flatMap(({ c, w }) => w.map((r) => page('', 'Diplom za' + NB + 'vítězství', r, c, `1.${NB}místo`, c === 'kreten' ? 'pohar-kreten' : 'vitez')));
+    const c = t.cats[t.cats.length - 1] || null;
+    const all = L.standings(t, c).filter((r) => r.played);
+    const r = all[all.length - 1];
+    const last = all.length > 2 && r.rank > 1 ? page('dip-u', 'Diplom za' + NB + 'účast', r, c, `${r.rank}.${NB}místo z${NB}${all.length}`, 'kreten') : '';
+    return `<div class="diplomy" aria-hidden="true">${first.join('')}${last}</div>`;
+  }
+  /* Největší písmo, se kterým se jméno vejde vedle postavy. */
+  function fitName(el) {
+    const g = document.createElement('canvas').getContext('2d');
+    g.font = '400 100px "Saja Blok"';
+    const words = el.textContent.toUpperCase().split(' ');
+    const max = el.closest('.dip-u') ? 142 : 152;
+    for (let mm = 47; mm > 9; mm--) {
+      const w = (s) => g.measureText(s).width / 100 * mm;
+      let rows = 1, line = '';
+      words.forEach((x) => { const next = line ? line + ' ' + x : x; if (line && w(next) > max) { rows++; line = x; } else line = next; });
+      if (words.every((x) => w(x) <= max) && rows * mm * 1.02 <= 74) { el.style.fontSize = mm + 'mm'; return; }
+    }
+    el.style.fontSize = '10mm';
   }
 
   /* Rozpis na papír, A4 na šířku: řádky jsou kola, sloupce kurty, prázdná okénka se dopisují rukou. */
@@ -842,7 +871,7 @@
 
   /* ---------- akce ---------- */
   /* Tohle smí každý, ostatní akce jen správce. */
-  const OPEN = ['all', 'slide', 'picture', 'send', 'savepic', 'tab', 'sort', 'print', 'close', 'retry'];
+  const OPEN = ['all', 'slide', 'picture', 'send', 'savepic', 'tab', 'sort', 'print', 'diplom', 'close', 'retry'];
   const here = () => find((location.hash.match(/^#t-(.+)$/) || [])[1]);
   const act = {
     undo() { if (!undo) return; state = JSON.parse(undo); undo = null; draft = null; persist(); $('toast').hidden = true; render(); },
@@ -883,7 +912,14 @@
     },
     reopen() { const t = here(); change(() => { t.done = false; }, 'Turnaj je znovu otevřený'); },
     deltour() { const t = here(); change(() => { state.tournaments = state.tournaments.filter((x) => x !== t); }); go('turnaje'); toast('Turnaj smazán'); },
-    print() { window.print(); },
+    print() { document.documentElement.classList.remove('na-diplom'); window.print(); },
+    diplom() {
+      const root = document.documentElement;
+      app.querySelectorAll('.dip-n').forEach(fitName);
+      root.classList.add('na-diplom');
+      addEventListener('afterprint', () => root.classList.remove('na-diplom'), { once: true });
+      window.print();
+    },
     retry() { offline = false; render(); sync(); },
     logout() {
       if (DB && dirty()) return toast('Poslední změny se ještě neuložily, zkus to za chvíli.', false);

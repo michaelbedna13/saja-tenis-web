@@ -161,6 +161,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 .hero.cup { overflow: clip; }
 .cup .kresba { right: max(56px, calc(50vw - 580px)); height: min(98%, 48vw); aspect-ratio: 520 / 840; }
 .hero.cup > .wrap > div { width: min(52%, 680px); }
+.hero.cup .row { gap: 10px 28px; }
 .hero.cup h1 { font-size: clamp(30px, 2.8vw, 40px); }
 .champs { margin-top: 28px; display: grid; gap: 14px; }
 .champs p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; }
@@ -666,6 +667,7 @@ dialog:not([open]) { pointer-events: none; }
 /* tisk: A4 na šířku */
 @page { size: A4 landscape; margin: 8.5mm 8.2mm; }
 @media (prefers-reduced-transparency: reduce) { nav[aria-label], main[id] .sum { background: var(--milk); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.diplomy { display: none; }
 @media print {
   .mark { display: none; }
   html, body { display: block; min-height: 0; padding: 0; background: none; }
@@ -717,4 +719,26 @@ dialog:not([open]) { pointer-events: none; }
   .tight .ps-side { gap: .5mm; }
   .sheet.tight .long { font-size: .68em; }
   .sheet.tight td { padding: 0 .9mm; border-radius: 2.6mm; }
+
+  /* diplomy */
+  .na-diplom main > .sheet { display: none; }
+  .na-diplom main > .diplomy { display: block; color: var(--ink); }
+  .dip { position: relative; height: 192mm; padding: 16mm 0 0 17mm; border-radius: 9mm; overflow: hidden; background: var(--pink); break-inside: avoid; }
+  .dip + .dip { break-before: page; }
+  .dip-u { background: var(--deep); }
+  .dip > * { position: absolute; }
+  .dip-bg { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+  .dip-u .dip-bg { opacity: 1; }
+  .dip > div { left: 17mm; top: 17mm; width: 160mm; }
+  .dip h2 { font-size: 30pt; }
+  .dip-n { display: block; margin: 14mm 0 8mm; font: 400 30mm/1.02 var(--blok); text-transform: uppercase; }
+  .dip p { max-width: 136mm; font-size: 18pt; font-weight: 500; line-height: 1.4; }
+  .dip p strong { font-size: 22pt; }
+  .dip-k { right: 14mm; bottom: 0; height: 172mm; }
+  .dip-k[src*=pohar] { right: 12mm; bottom: 13mm; height: 150mm; }
+  .dip-u .dip-k { right: -1mm; bottom: 7mm; height: 166mm; }
+  .dip footer { left: 17mm; bottom: 13mm; display: flex; align-items: flex-end; gap: 4mm; }
+  .dip footer img { width: 21mm; }
+  .dip footer strong { font: 400 19pt/1 var(--blok); text-transform: uppercase; padding-bottom: 3mm; }
+  .dip footer span { width: 62mm; margin-left: 12mm; padding-top: 2mm; border-top: .5mm solid var(--ink); font-size: 12pt; line-height: 1; }
 }

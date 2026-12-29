@@ -1,6 +1,6 @@
 /* Web se otevře i bez signálu: všechny soubory se uloží najednou a otevírají se z mobilu.
    Po každé změně souborů spusť `node test/otisk.js`. Přepíše OTISK, a podle něj si mobily stáhnou novou verzi. */
-const OTISK = '55f9e749749f';
+const OTISK = 'e2a79d9aa83f';
 const SOUBORY = [
   './', 'style.css', 'lista.js', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'pohyb.js', 'vyber.js', 'app.js', 'manifest.webmanifest',
   'fonty/saja-blok.woff2', 'fonty/figtree.woff2', 'fonty/figtree-ext.woff2',
@@ -10,7 +10,7 @@ const SOUBORY = [
   'img/nohy.webp', 'img/poz-hrac.webp', 'img/poz-hraten.webp', 'img/poz-kreten.webp',
   'img/sit.webp', 'img/stupne.webp', 'img/trojice.webp', 'img/uvod-carky.webp',
   'img/uvod-jaro.webp', 'img/uvod-leto.webp', 'img/uvod-micek.webp', 'img/uvod-raketa.webp',
-  'img/uvod-zima.webp', 'img/vitez.webp', 'img/vlocka.webp', 'img/zidle.webp',
+  'img/uvod-zima.webp', 'img/vitez.webp', 'img/vlocka.webp', 'img/pohar-kreten.webp', 'img/zidle.webp',
   'img/logo.svg', 'img/logo-maly.svg', 'img/logo-samolepka.svg', 'img/ikona-180.png', 'img/ikona-192.png',
 ];
 const CACHE = 'saja-tenis-' + OTISK;
