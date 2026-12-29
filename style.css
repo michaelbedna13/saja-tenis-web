@@ -260,7 +260,7 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .slot.card.now .tall + .tall { border-color: currentColor; }
 .slot.fin:not(.now) { box-shadow: inset 0 0 0 2px var(--ink); }
 .more { margin-top: 20px; }
-.plan .head select { width: auto; max-width: 240px; }
+.plan .head .pick { width: auto; max-width: 240px; }
 
 /* pořadí: bílé karty na růžové, po ukončení na zelené, ať nesplývají s hlavičkou */
 .side { background: var(--pink); padding-block: clamp(56px, 5.6vw, 80px); }
@@ -333,7 +333,7 @@ span.mark .ico { width: 32px; height: 32px; margin: 0; }
 
 /* žebříček */
 .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.filters select { width: auto; }
+.filters .pick { width: auto; }
 .top3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-block: clamp(32px, 3.6vw, 48px); }
 .top3 li { display: grid; }
 .top3 a { display: flex; flex-direction: column; justify-content: flex-end; min-height: 200px; padding: 26px 32px; border-radius: 28px; background: var(--pale); text-decoration: none; }
@@ -367,7 +367,7 @@ th[aria-sort] button { color: var(--ink); font-weight: 700; box-shadow: inset 0 
   .top3 .first b.long { font-size: 28px; }
   .top3 .long + span { flex-basis: 100%; margin-left: 52px; }
   .filters { gap: 8px; }
-  .filters select { flex: 1 1 100%; }
+  .filters .pick { flex: 1 1 100%; }
   /* tabulka jede od kraje ke kraji; jméno se ukotví až na hraně obrazovky a čísla pod ním plynule mizí */
   .scroll { margin-inline: calc(-1 * var(--pad)); }
   .wide table { border-collapse: separate; border-spacing: 0; }
@@ -411,14 +411,30 @@ th[aria-sort] button { color: var(--ink); font-weight: 700; box-shadow: inset 0 
 .setup .grid { display: grid; gap: 22px; }
 .field > label, .field > .lab { display: block; margin-bottom: 8px; font-weight: 600; font-size: 17px; }
 input, select, textarea { width: 100%; min-height: 54px; padding: 0 18px; background: var(--field); border: 1.5px solid transparent; border-radius: 16px; font-size: 18px; transition: border-color .15s; }
-select { appearance: none; padding-right: 46px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230c3b2c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.500 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") calc(100% - 18px) 50% no-repeat; }
+select { appearance: none; pointer-events: none; padding-right: 46px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%230c3b2c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.500 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") calc(100% - 18px) 50% no-repeat; }
 .filters select, .plan .head select { min-height: 48px; border-radius: 24px; background-color: var(--milk); color: var(--ink); }
 .plan:not(.now) .head select { background-color: var(--pale); }
 textarea { padding: 14px 18px; font-size: 16px; }
 input[type=file] { padding: 12px 18px; }
-input:hover, select:hover, textarea:hover { border-color: var(--ink) !important; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-color: var(--ink) !important; box-shadow: 0 0 0 1.5px var(--ink); }
+input:hover, .pick-b:hover, textarea:hover { border-color: var(--ink) !important; }
+input:focus-visible, .pick-b:focus-visible, .pick-b[aria-expanded=true], textarea:focus-visible { outline: 0; border-color: var(--ink) !important; box-shadow: 0 0 0 1.5px var(--ink); }
 input::placeholder { color: var(--soft); opacity: 1; }
+/* výběr: vzhled drží select, seznam kreslíme sami, aby ladil s webem */
+.pick { position: relative; display: grid; width: 100%; min-width: 0; }
+.pick-b { position: absolute; inset: 0; background: none; border: 1.5px solid transparent; border-radius: 16px; color: transparent; overflow: hidden; white-space: nowrap; transition: border-color .15s; }
+.filters .pick-b, .plan .head .pick-b { border-radius: 24px; }
+.pick-l { position: fixed; inset: 0; z-index: 9; }
+.pick-l ul { position: absolute; max-width: calc(100vw - 24px); padding: 8px; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px; background: var(--milk); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink), 0 18px 44px rgb(4 34 24 / .32); outline: 0; animation: rozbal .16s var(--ease); transform-origin: 50% 0; }
+.pick-l ul.up { transform-origin: 50% 100%; }
+@keyframes rozbal { from { opacity: 0; transform: scale(.97); } }
+.pick-l li { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; border-radius: 16px; font-size: 18px; line-height: 1.3; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.pick-l li + li { margin-top: 2px; }
+.pick-l li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick-l li img { width: 34px; height: 34px; margin: -2px 0 -2px -4px; object-fit: contain; }
+.pick-l li svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.pick-l li.on, .pick-l li:active { background: var(--pale); }
+.pick-l li[aria-selected=true] { background: var(--pink); font-weight: 700; }
+.pick-l li[aria-selected=true] svg { visibility: visible; }
 .step { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; align-items: center; background: var(--field); border-radius: 27px; }
 .step button { height: 54px; background: none; border: 0; border-radius: 27px; font-size: 26px; line-height: 1; cursor: pointer; }
 .step button:hover:not(:disabled) { background: var(--press); }
@@ -499,7 +515,7 @@ details .grid, #df > .grid { display: grid; grid-template-columns: minmax(0, 1fr
 .shot p { display: grid; place-content: center; color: var(--soft); }
 .shot + .note { margin-top: 14px; }
 #df > .grid { margin-top: 18px; }
-.duo-pick select:nth-child(-n + 2) { grid-column: span 2; }
+.duo-pick .pick:nth-child(-n + 2) { grid-column: span 2; }
 .duel li { padding-block: 14px; }
 .duel li + li { border-top: 1px solid var(--line); }
 .duel p { font-size: 22px; font-weight: 700; line-height: 1.3; }

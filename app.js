@@ -3,6 +3,7 @@
   const L = window.Tenis;
   const $ = (id) => document.getElementById(id);
   const app = $('app');
+  const pick = window.Vyber.html;
   const dlg = $('dlg');
   const NB = '\u00a0';
   const MAX_PLAYERS = 20;
@@ -335,8 +336,8 @@
     };
     const slots = Array.from({ length: slotsOf(t) }, (_, i) => i);
     const last = (s) => t.matches.some((m) => m.slot === s && m.final);
-    const opts = `<option value="">Všechny zápasy</option>${t.cats.map((c) => `<option value="${c}">Kategorie ${CATS[c]}</option>`).join('')}${t.players.map((p) => [p.id, name(p.id)]).sort((a, b) => a[1].localeCompare(b[1], 'cs')).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}`;
-    const tools = `<div class="row"><select id="show" data-view-key="show" aria-label="Které zápasy zobrazit">${opts}</select>${shown.length && !DEMO ? '<button class="link" data-do="print">' + ico('tisk') + 'Vytisknout</button>' : ''}</div>`;
+    const opts = [['', 'Všechny zápasy'], ...t.cats.map((c) => [c, `Kategorie ${CATS[c]}`, c]), ...t.players.map((p) => [p.id, name(p.id)]).sort((a, b) => a[1].localeCompare(b[1], 'cs')).map(([id, n]) => [id, esc(n)])];
+    const tools = `<div class="row">${pick('show', 'Které zápasy zobrazit', opts, view.show, 'data-view-key="show"')}${shown.length && !DEMO ? '<button class="link" data-do="print">' + ico('tisk') + 'Vytisknout</button>' : ''}</div>`;
     const more = t.done || !admin || fin ? '' : `<div class="row more"><button class="link" data-do="round">${ico('plus')}Přidat kolo</button><button class="link" data-do="newmatch">${ico('plus')}Přidat zápas</button>${canFinal && next !== Infinity ? '<button class="link" data-do="final">' + ico('vpred') + 'Přeskočit na finále</button>' : ''}</div>`;
     const part = (h, list, extra = '', head = '') => (list.length || extra ? `<section class="plan"><div class="wrap"><div class="head"><h2>${h}</h2>${head}</div>${list.length ? `<div class="rounds">${list.join('')}</div>` : ''}${extra}</div></section>` : '');
     const make = (list) => list.map(slotCard).filter(Boolean);
@@ -582,9 +583,9 @@
     if (!totals({}).length) return top('<h1>Žebříček</h1><p class="lead">Začne se plnit prvním zapsaným výsledkem.</p>', 'stupne');
     const k = view.sort;
     const list = ranked(k, view);
-    const sel = (key, label, opts) => `<select id="v-${key}" data-view-key="${key}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+    const sel = (key, label, opts) => pick('v-' + key, label, opts, view[key], `data-view-key="${key}"`);
     const cols = [['points', 'Body'], ['played', 'Zápasy'], ['win', 'Výhry'], ['loss', 'Prohry'], ['rate', 'Úspěšnost'], ['games', 'Gemy'], ['tours', 'Turnaje'], ['titles', '1.' + NB + 'místa']];
-    return `${top(`<h1>Žebříček</h1><div class="filters">${sel('year', 'Rok', [['', 'Všechny roky'], ...years.map((y) => [y, y])])}${sel('cat', 'Kategorie', [['', 'Všechny kategorie'], ...Object.entries(CATS)])}${sel('type', 'Typ', [['', 'Dvouhra i' + NB + 'čtyřhra'], ['single', 'Dvouhra'], ['double', 'Čtyřhra']])}</div>`, 'stupne')}<div class="wrap ladder">${top3(list, k)}
+    return `${top(`<h1>Žebříček</h1><div class="filters">${sel('year', 'Rok', [['', 'Všechny roky'], ...years.map((y) => [y, y])])}${sel('cat', 'Kategorie', [['', 'Všechny kategorie'], ...Object.entries(CATS).map(([c, l]) => [c, l, c])])}${sel('type', 'Typ', [['', 'Dvouhra i' + NB + 'čtyřhra'], ['single', 'Dvouhra'], ['double', 'Čtyřhra']])}</div>`, 'stupne')}<div class="wrap ladder">${top3(list, k)}
       ${list.length ? `<div class="scroll wide"><table><thead><tr><th></th><th class="name"><span class="vh">Jméno</span></th>${cols.map(([c, l]) => `<th${c === k ? ' aria-sort="descending"' : ''}><button id="o-${c}" data-do="sort" data-v="${c}">${l}</button></th>`).join('')}</tr></thead><tbody>
       ${list.map((x, i) => `<tr class="${i ? '' : 'first'}"><td><i>${i + 1}</i></td><td class="name"><a href="#h-${x.id}">${nm(x.id)}</a></td><td class="big">${x.points}</td><td>${x.played}</td><td>${x.win}</td><td>${x.loss}</td><td>${pct(x)}</td><td>${signed(x.games)}</td><td>${x.tours}</td><td>${x.titles}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Výhra 2${NB}body, remíza 1. Klepnutím na sloupec změníš řazení. Počítají se i${NB}rozehrané turnaje, 1.${NB}místa až po ukončení.</p>` : `<p class="soft">Žádné odehrané zápasy pro tenhle výběr.</p>`}</div>`;
@@ -663,14 +664,14 @@
     if (isNew && act.length < size * 2) { toast('Nejdřív přidej hráče.', false); return; }
     box = { kind: 'match', t, m, isNew };
     const ids = units.map((p) => p.id).filter((id) => act.includes(id) || as(m.a).concat(as(m.b)).includes(id));
-    const who = (key, i, cur) => `<select id="d-${key}${i}" aria-label="${pairs ? 'Dvojice' : 'Hráč'}">${ids.map((id) => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(teamText(id))}</option>`).join('')}</select>`;
+    const who = (key, i, cur) => pick(`d-${key}${i}`, pairs ? 'Dvojice' : 'Hráč', ids.map((id) => [id, esc(teamText(id))]), cur);
     const sets = m.sets || [];
     const n = Math.max(m.final && t.sets === 2 ? 3 : t.sets, sets.length); /* finále nesmí skončit 1:1 na sety */
     const label = (i) => (n > 1 ? `${i + 1}. set` : 'gemy');
     const slots = Math.max(slotsOf(t), m.slot + 1) + (isNew ? 0 : 1);
     const edit = `<div class="grid${pairs ? ' duo-pick' : ''}">${as(m.a).map((id, i) => who('a', i, id)).join('')}${as(m.b).map((id, i) => who('b', i, id)).join('')}
-      <select id="d-slot" aria-label="Kolo">${Array.from({ length: slots }, (_, i) => `<option value="${i}"${i === m.slot ? ' selected' : ''}>${kolo(i)}</option>`).join('')}</select>
-      <select id="d-court" aria-label="Kurt">${Array.from({ length: Math.max(t.courts, m.court + 1) }, (_, i) => `<option value="${i}"${i === m.court ? ' selected' : ''}>Kurt ${i + 1}</option>`).join('')}</select></div>`;
+      ${pick('d-slot', 'Kolo', Array.from({ length: slots }, (_, i) => [i, kolo(i)]), m.slot)}
+      ${pick('d-court', 'Kurt', Array.from({ length: Math.max(t.courts, m.court + 1) }, (_, i) => [i, `Kurt ${i + 1}`]), m.court)}</div>`;
     const side = (s) => `<div>${s.map((id) => `<span>${esc(name(id))}</span>`).join('')}</div>`;
     dlg.innerHTML = isNew ? `<form method="dialog" id="df"><h2>Přidat zápas</h2><p class="soft" style="margin-top:4px">${size === 2 ? 'První dvojice proti druhé.' : 'Kdo proti komu, kdy a' + NB + 'kde.'}</p>${edit}<p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn">Přidat</button></div></form>`
       : `<form method="dialog" id="df"><h2>${round(t, m.slot)}, kurt ${m.court + 1}</h2><div class="score"><div class="names">${side(m.a)}${side(m.b)}</div>
