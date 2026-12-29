@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sájův tenis</title>
-<meta name="claude:search" content="Webová aplikace pro pořádání amatérských tenisových turnajů. Rozlosuje zápasy na kurty podle počtu hráčů a kategorií, zapisuje výsledky, počítá pořadí, celkový žebříček a historii turnajů. Bílá stránka s kresbami štětcem ve dvou barvách: rakety, židle rozhodčího, síť, pohár.">
+<meta name="claude:search" content="Webová aplikace pro pořádání amatérských tenisových turnajů. Rozlosuje zápasy na kurty podle počtu hráčů a kategorií, zapisuje výsledky, počítá pořadí, celkový žebříček a historii turnajů. Fotky na fialovém kurtu, zaoblené karty zápasů a žlutý míček.">
 <meta name="description" content="Rozpis zápasů, výsledky, žebříček a historie tenisových turnajů.">
 <meta property="og:title" content="Sájův tenis">
 <meta property="og:description" content="Rozpis zápasů, výsledky, žebříček a historie turnajů.">
@@ -14,27 +14,27 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#371a68">
 <link rel="icon" type="image/svg+xml" href="img/ball.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip btn" href="#obsah" onclick="document.getElementById('app').focus();return false">Přeskočit na obsah</a>
-<header class="top">
-  <a class="logo" href="#turnaje"><img src="img/i-racket.svg" alt="">Sájův tenis</a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#turnaje"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M7.500 7c5 4.500 5 13.500 0 18M24.500 7c-5 4.500-5 13.500 0 18"/></svg>Sájův tenis</a>
   <nav aria-label="Hlavní">
-    <a href="#turnaje"><img src="img/i-court.svg" alt=""><span>Turnaje</span></a>
-    <a href="#zebricek"><img src="img/i-ladder.svg" alt=""><span>Žebříček</span></a>
-    <a href="#hraci"><img src="img/i-person.svg" alt=""><span>Hráči</span></a>
-    <a href="#spravce" id="nav-admin" hidden><img src="img/i-key.svg" alt=""><span>Správce</span></a>
+    <a href="#turnaje"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="7" width="24" height="18" rx="2"/><path d="M16 5v22M9.500 7v18M22.500 7v18M9.500 16h13"/></svg><span>Turnaje</span></a>
+    <a href="#zebricek"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 27V8.500a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V27M4 27v-8a2 2 0 0 1 2-2h6M20 14h6a2 2 0 0 1 2 2v11M3 27h26"/></svg><span>Žebříček</span></a>
+    <a href="#hraci"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10.500" r="5.500"/><path d="M5.500 27c1-6 5-8.500 10.500-8.500S25.500 21 26.500 27"/></svg><span>Hráči</span></a>
   </nav>
-</header>
+  <a class="key" id="nav-admin" href="#spravce">Správce</a>
+</div></header>
 <p id="warn" class="warn" hidden></p>
 <main id="app" tabindex="-1"></main>
-<footer class="foot"><div class="wrap"><span>Sájův tenis</span><a href="#spravce">Správce</a></div></footer>
+<footer class="foot"><div class="wrap"><a class="logo" href="#turnaje"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><path d="M7.500 7c5 4.500 5 13.500 0 18M24.500 7c-5 4.500-5 13.500 0 18"/></svg>Sájův tenis</a><a href="#spravce">Správce</a></div></footer>
 <dialog id="dlg"></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="config.js"></script>

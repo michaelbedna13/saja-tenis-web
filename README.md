@@ -39,5 +39,5 @@ on conflict (id) do update set heslo = excluded.heslo;
 - `config.js` připojení k databázi
 - `db/tenis.sql` schéma databáze
 - `demo.js` ukázková data
-- `style.css` vzhled: bílá, zelená `#01503b`, antuka `#c75a19` (60/30/10), písma Barlow Condensed (nadpisy) a Barlow (text)
-- `img/` kresby a ikony ve dvou barvách. Kreslí je skript `img/kresby.py`, další motiv je jen pár tahů navíc.
+- `style.css` vzhled: fialový kurt `#5b319f`, tmavá fialová `#371a68`, světlá plocha `#f4effb`, bílá a žlutá z míčku `#dcef4c` jen pro první místo. Písmo Figtree.
+- `img/` fotky kurtu a zápasů (Adobe Stock, přebarvené do fialové), ikona a náhled odkazu. Kresby kategorií jsou přímo v `app.js`.
