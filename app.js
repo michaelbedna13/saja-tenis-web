@@ -768,35 +768,37 @@
     const job = (k, img, h, text, btn) => `<section class="card tile">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p>${btn ? `<div class="row">${btn}</div>` : ''}</section>`;
     const card = (h, inner) => `<section class="card"><h3>${h}</h3>${inner}</section>`;
     /* Řady po třech, zbytek po dvou, ať nikde nezůstane díra. */
-    const part = (h, list, note = '') => {
+    const box = (cls, h, inner, note = '') => `<section class="desk-part ${cls}"><div class="wrap"><div class="head"><h2>${h}</h2>${note ? `<p class="soft">${note}</p>` : ''}</div>${inner}</div></section>`;
+    /* Každá část má svoji barvu: pozadí nastavuje třída, obrázky na kartách drží stejný odstín. */
+    const part = (cls, h, list, note = '', more = '') => {
       const all = list.filter(Boolean);
       const pairs = all.length === 1 ? 0 : (3 - (all.length % 3)) % 3 * 2;
-      return `<section class="desk-part"><div class="head"><h2>${h}</h2>${note ? `<p class="soft">${note}</p>` : ''}</div><div class="desk">${all.map((x, i) => (all.length === 1 ? x.replace('class="card', 'class="card full') : i >= all.length - pairs ? x.replace('class="card', 'class="card half-w') : x)).join('')}</div></section>`;
+      return box(cls, h, `<div class="desk">${all.map((x, i) => (all.length === 1 ? x.replace('class="card', 'class="card full') : i >= all.length - pairs ? x.replace('class="card', 'class="card half-w') : x)).join('')}</div>${more}`, note);
     };
     const fresh = tile('#novy', 'hrac', 'hrac', 'Nový turnaj', `Zadej hráče a${NB}kurty, zápasy se rozlosují samy.`);
     const game = live.length
-      ? `<section class="desk-part"><div class="head"><h2>Hra</h2></div><div class="desk">${live.map((t, i) => desk(t) + (i ? '' : fresh)).join('')}</div></section>`
-      : part('Hra', [fresh, last && tile(`#t-${last.id}`, 'kreten', 'pohar-kreten', 'Poslední turnaj', `${esc(last.name)}, výsledky a${NB}pořadí.`)]);
+      ? box('s-hra', 'Hra', `<div class="desk">${live.map((t, i) => desk(t) + (i ? '' : fresh)).join('')}</div>`)
+      : part('s-hra', 'Hra', [fresh, last && tile(`#t-${last.id}`, 'hrac', 'pohar-kreten', 'Poslední turnaj', `${esc(last.name)}, výsledky a${NB}pořadí.`)]);
     const paper = [...live, last].filter((t) => t && t.matches.length).slice(0, Math.max(1, live.length));
     const off = DEMO ? ' disabled' : '';
     const btn = (what, t, text, i = 'tisk', dis = off) => `<button class="btn ghost" data-do="${what}" data-id="${t.id}"${dis}>${ico(i)}${text}</button>`;
-    const print = paper.length ? part('Tisk', [
+    const print = paper.length ? part('s-tisk', 'Tisk', [
       job('hrac', 'sit', 'Rozpis', paper.length > 1 ? `Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.` : `${esc(paper[0].name)}. Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.`, paper.map((t) => btn('papersheet', t, paper.length > 1 ? esc(t.name) : 'Vytisknout rozpis')).join('')),
-      job('hraten', '<b class="nap">Kurt'+NB+'1</b>', 'Cedule na' + NB + 'kurty', `Velké číslo na${NB}plot, pro každý kurt jedna A4.`, paper.map((t) => btn('papersigns', t, paper.length > 1 ? esc(t.name) : 'Vytisknout cedule')).join('')),
-      job('kreten', 'pohar-kreten', 'Diplomy', last && winnersOf(last).length ? `${esc(last.name)}. Pro vítěze a${NB}jeden za${NB}účast.` : 'Budou, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('paperdip', last, 'Vytisknout diplomy') : ''),
+      job('hrac', '<b class="nap">Kurt'+NB+'1</b>', 'Cedule na' + NB + 'kurty', `Velké číslo na${NB}plot, pro každý kurt jedna A4.`, paper.map((t) => btn('papersigns', t, paper.length > 1 ? esc(t.name) : 'Vytisknout cedule')).join('')),
+      job('hrac', 'pohar-kreten', 'Diplomy', last && winnersOf(last).length ? `${esc(last.name)}. Pro vítěze a${NB}jeden za${NB}účast.` : 'Budou, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('paperdip', last, 'Vytisknout diplomy') : ''),
     ], DEMO ? 'V' + NB + 'ukázce se tisknout nedá.' : '') : '';
-    const chat = part('Do' + NB + 'chatu', [
-      job('hraten', 'vitez', 'Výsledky', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
+    const chat = part('s-chat', 'Do' + NB + 'chatu', [
+      job('kreten', 'vitez', 'Výsledky', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
       job('kreten', '<img src="samolepky/out.png" alt="">', 'Samolepky', `Devět kreseb do${NB}WhatsAppu. Najde je každý i${NB}dole v${NB}merchi.`, `<a class="btn ghost" href="#samolepky">Otevřít samolepky</a>`),
-    ]);
-    const setup = part('Nastavení', [
-      state.players.length ? tile('#hraci', 'hraten', 'hraten', 'Hráči', `${pl(state.players.length, 'hráč', 'hráči', 'hráčů')}. Přezdívku změníš v${NB}profilu.`) : '',
-      DB && card('Změnit heslo', `<form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p>`),
-      !DEMO && card(`Appka v${NB}mobilu`, `<p class="text">Web si dej na plochu a${NB}otevře se jako appka, i${NB}bez signálu.</p><p class="text">Na iPhonu klepni v${NB}Safari na Sdílet a${NB}Přidat na plochu. Na Androidu otevři v${NB}Chromu nabídku se třemi tečkami a${NB}vyber Přidat na plochu.</p>${DB ? `<p class="text">Na iPhonu se v${NB}appce přihlas ještě jednou.</p>` : ''}`),
     ]);
     /* Data jsou v databázi, soubor je jen pro jistotu. V ukázce není co zálohovat. */
     const save = DEMO ? '' : `<div class="row save"><button class="link" data-do="export">Stáhnout zálohu</button><button class="link" data-do="import">Nahrát zálohu</button></div>`;
-    return `${head}<div class="wrap">${game}${print}${chat}${setup}${save}</div>`;
+    const setup = part('s-nast', 'Nastavení', [
+      state.players.length ? tile('#hraci', 'hraten', 'hraten', 'Hráči', `${pl(state.players.length, 'hráč', 'hráči', 'hráčů')}. Přezdívku změníš v${NB}profilu.`) : '',
+      DB && card('Změnit heslo', `<form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p>`),
+      !DEMO && card(`Appka v${NB}mobilu`, `<p class="text">Web si dej na plochu a${NB}otevře se jako appka, i${NB}bez signálu.</p><p class="text">Na iPhonu klepni v${NB}Safari na Sdílet a${NB}Přidat na plochu. Na Androidu otevři v${NB}Chromu nabídku se třemi tečkami a${NB}vyber Přidat na plochu.</p>${DB ? `<p class="text">Na iPhonu se v${NB}appce přihlas ještě jednou.</p>` : ''}`),
+    ], '', save);
+    return `${head}${game}${print}${chat}${setup}`;
   }
   const WHY = { heslo: 'Heslo nesedí.', pokusy: 'Moc pokusů. Zkus to za 15' + NB + 'minut.', kratke: 'Nové heslo musí mít aspoň 8' + NB + 'znaků.', prihlaseni: 'Přihlášení vypršelo, přihlas se znovu.' };
   async function submitAccess(form) {
