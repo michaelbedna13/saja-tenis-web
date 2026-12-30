@@ -49,6 +49,7 @@ button, a, summary, select, input { touch-action: manipulation; }
 [hidden] { display: none !important; }
 main { outline: 0; flex: 1; padding-bottom: var(--part); }
 main:has(> .hero) { padding-bottom: 0; }
+main[hidden] { display: none; }
 .wrap { width: 100%; max-width: calc(clamp(1320px, 82vw, 1720px) + 2 * var(--pad)); margin-inline: auto; padding-inline: var(--pad); }
 .soft { color: var(--soft); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -175,7 +176,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 /* velké nadpisy na růžové: bílé s tmavou linkou a stínem jako nálepka */
 @supports (paint-order: stroke fill) {
   .top .logo span { color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .055em; }
-  .hero:not(.cup) h1, .ti h1, .uvod h1, .champs b, .cat-head h3, .top3 b { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
+  .hero:not(.cup) h1, .ti h1, .uvod h1, .champs b, .cat-head h3, .top3 b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
 }
 @media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
@@ -700,7 +701,6 @@ dialog:not([open]) { pointer-events: none; }
 .los-s { position: absolute; inset: auto 0 max(22px, env(safe-area-inset-bottom)); text-align: center; font-size: 16px; }
 @media (max-width: 760px) { .los-in { gap: 20px; } .los-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 12px; } .los-c { padding: 14px 16px 16px; border-radius: 20px; } .los strong { font-size: 17px; padding: 5px 13px; } }
 /* přechody mezi stránkami */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 ::view-transition-group(karta) { animation-duration: .42s; animation-timing-function: cubic-bezier(.77, 0, .175, 1); }

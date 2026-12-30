@@ -1,12 +1,10 @@
-/* Společné pro web i stránku s merchem: lišta, která se po posunutí zmenší, skleněné menu na mobilu a zákaz přibližování. */
+/* Lišta, která se po posunutí zmenší, skleněné menu na mobilu a zákaz přibližování. */
 (function () {
   'use strict';
   const top = document.querySelector('.top');
   const small = () => top.classList.toggle('small', scrollY > 28);
   addEventListener('scroll', small, { passive: true });
   small();
-  /* zrušený přechod mezi stránkami není chyba */
-  ['pageswap', 'pagereveal'].forEach((n) => addEventListener(n, (e) => { if (e.viewTransition) ['ready', 'finished', 'updateCallbackDone'].forEach((k) => e.viewTransition[k] && e.viewTransition[k].catch(() => {})); }));
   /* iPhone zákaz přibližování v hlavičce stránky nebere, proto se gesto zastaví tady */
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 

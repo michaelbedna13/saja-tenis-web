@@ -1048,6 +1048,20 @@
     }
   }
 
+  /* ---------- merch ---------- */
+  /* Fotky a stojan mají 12 MB, proto se sekce načte až při prvním otevření. Potom zůstane, jak ji člověk nechal. */
+  let merch = null;
+  function openMerch() {
+    if (window.__stojanZnovu) { location.reload(); return; }
+    if (merch) return;
+    const box = $('merch-app');
+    const file = (tag, o) => new Promise((ok, no) => { document.head.append(Object.assign(document.createElement(tag), o, { onload: ok, onerror: no })); });
+    box.innerHTML = '<div class="ti"><div class="wrap"><h1>Merch</h1></div></div>';
+    merch = Promise.all([file('link', { rel: 'stylesheet', href: 'merch/merch.css' }), file('script', { src: 'merch/merch.js' })])
+      .then(() => { window.Merch(box); if (!box.hidden) settle(); })
+      .catch(() => { merch = null; box.innerHTML = `<div class="ti"><div class="wrap"><h1>Merch</h1><p class="lead">Bez signálu se neotevře, načítá se z${NB}internetu. Turnaje a${NB}výsledky fungují dál.</p></div></div>`; });
+  }
+
   /* ---------- vykreslení ---------- */
   function render() {
     const h = decodeURIComponent(location.hash.slice(1)) || 'turnaje';
@@ -1064,20 +1078,27 @@
     else if (kind === 'h' && state.players.some((p) => p.id === id)) html = person(state.players.find((p) => p.id === id));
     else if (kind === 'zebricek') html = ladder();
     else if (kind === 'hraci') html = people();
+    else if (kind === 'merch') html = '';
     else html = home();
     app.innerHTML = html;
-    const head = app.querySelector('h1');
+    app.hidden = kind === 'merch';
+    $('merch-app').hidden = !app.hidden;
+    if (app.hidden) openMerch();
+    const head = app.hidden ? { textContent: 'Merch' } : app.querySelector('h1');
     document.title = kind === 'turnaje' || !head ? 'Dvojchyba' : head.textContent + ' | Dvojchyba';
     app.querySelectorAll('[data-view-key]').forEach((s) => { s.value = view[s.dataset.viewKey]; });
-    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
+    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'merch' ? 'merch' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
     document.querySelectorAll('nav a, .key').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    const at = ['turnaje', 'zebricek', 'hraci'].indexOf(nav);
+    const at = ['turnaje', 'zebricek', 'hraci', 'merch'].indexOf(nav);
     if (at >= 0) document.querySelector('nav').style.setProperty('--i', at);
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
     reels();
     window.Pohyb.dopad(app.querySelector('.fivebox'));
     move();
+    settle();
+  }
+  function settle() {
     if (want !== null && want <= document.documentElement.scrollHeight - innerHeight) { scrollTo({ top: want, behavior: 'instant' }); want = null; }
   }
 
@@ -1124,7 +1145,8 @@
   function cross(swap) {
     const old = from;
     from = location.hash;
-    if (!document.startViewTransition || calm.matches || document.hidden || document.querySelector('.los')) return swap();
+    /* U merche ne: snímek celého stojanu by přepnutí brzdil. */
+    if (!document.startViewTransition || calm.matches || document.hidden || document.querySelector('.los') || app.hidden || from === '#merch') return swap();
     if (trip) trip.skipTransition();
     const out = /^#t-/.test(from) ? card(from) : null;
     const start = out || (/^#t-/.test(old) ? front() : null);
@@ -1158,7 +1180,7 @@
   const goal = want = arrive() || null;
   let still = true; /* dokud člověk stránkou sám nepohne */
   ['wheel', 'touchstart', 'keydown', 'hashchange'].forEach((n) => addEventListener(n, () => { still = false; }, { passive: true }));
-  /* prohlížeč umí stránku po načtení ještě odskočit nahoru, i když se vrací z merche */
+  /* prohlížeč umí stránku po načtení ještě odskočit nahoru, i když se vrací odjinud */
   addEventListener('pageshow', (e) => { const y = e.persisted ? spots[spot] : goal; if (y && (still || e.persisted)) requestAnimationFrame(() => requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 2) scrollTo({ top: y, behavior: 'instant' }); })); });
   render();
   sync();

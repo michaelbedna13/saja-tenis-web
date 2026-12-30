@@ -49,7 +49,7 @@ on conflict (id) do update set heslo = excluded.heslo;
 
 ## Merch
 
-Stránka `merch/` je v menu vedle turnajů. Hlavičku, menu, písmo a barvy bere ze `style.css` a `lista.js`, vlastní vzhled má v `merch/merch.css` a stojan s oblečením v `merch/stojan.js`. Kvůli velikosti (12 MB) se neukládá do mobilu, bez signálu se místo ní ukáže odkaz zpátky na turnaje.
+Merch je sekce webu na adrese `#merch`. Obsah a stojan s oblečením jsou v `merch/merch.js`, vzhled v `merch/merch.css`. Kvůli velikosti (12 MB) se načte až při prvním otevření a neukládá se do mobilu, bez signálu se místo ní ukáže krátká zpráva.
 
 ## Diplomy
 
