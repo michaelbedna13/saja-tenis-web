@@ -263,7 +263,7 @@
       : done.length ? 'Zadej hráče a' + NB + 'kurty, zápasy se rozlosují samy.' : 'Zadej hráče a' + NB + 'kurty. Zápasy se rozlosují samy, ty jen zapisuješ výsledky.';
     const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">${ico('plus')}Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
     const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje', !!t)}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
-      ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div>${artHome(t ? t.date : today())}</div>`;
+      ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : DB ? '' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div>${artHome(t ? t.date : today())}</div>`;
     return `${hero}${t ? upNext(t) : ''}
       ${live.length > 1 ? reel('live', 'Další rozehrané', live.slice(1)) : ''}
       ${done.length ? reel('done', 'Dřívější turnaje', done) : t ? '<section class="low"><div class="wrap"><div class="head"><h2>Dřívější turnaje</h2></div><p class="soft">Tady se objeví každý ukončený turnaj i' + NB + 's' + NB + 'vítězi.</p></div></section>' : ''}
@@ -503,10 +503,12 @@
     const who = CATS[view.show] ? `, kategorie ${CATS[view.show]}` : view.show ? `, zápasy: ${esc(name(view.show))}` : '';
     /* Hlavička je zmenšená podoba webu: název na růžové a vedle něj karty kategorií, které zároveň vysvětlují barvy zápasů. */
     const cats = CATS[view.show] ? [view.show] : t.cats;
-    const fit = (236 - Math.max(1, cats.length) * 45) / (t.name.length * 0.65 * 0.353);
+    /* QR kód vede na tenhle turnaj, takže si u kurtu každý otevře živé výsledky. Bez společné databáze by na cizím mobilu nic neukázal. */
+    const code = DB ? window.qrKod(location.href.split('#')[0] + '#t-' + t.id) : '';
+    const fit = ((code ? 209 : 236) - Math.max(1, cats.length) * 45) / (t.name.length * 0.65 * 0.353);
     const size = fit > 23 ? Math.min(32, fit) : Math.max(13, Math.min(21, fit * 1.7));
     const panel = (c) => `<div class="ps-kat k-${c}"><img class="bg" src="img/poz-${c}.webp" alt=""><strong>${CATS[c]}</strong><img src="img/${c}.webp" alt=""></div>`;
-    return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span><img class="ps-logo" src="img/logo.svg" alt=""></div>${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
+    return `<table class="sheet${tight ? ' tight' : ''}" style="--h:${h.toFixed(2)}mm;--l:${line.toFixed(2)}mm;--f:${font.toFixed(1)}pt;--b:${box.toFixed(2)}mm;--k:${face.toFixed(2)}mm"><colgroup><col class="ps-time">${'<col>'.repeat(cols)}</colgroup><thead><tr><th colspan="${cols + 1}"><div class="ps-head"><div class="ps-title"><b style="font-size:${size.toFixed(1)}pt">${esc(t.name)}</b><span>${facts(t)}${who}</span><img class="ps-logo" src="img/logo.svg" alt=""></div>${code ? `<div class="ps-qr">${code}<small>Živé výsledky</small></div>` : ''}${cats.length ? cats.map(panel).join('') : '<div class="ps-kat all"><img src="img/trojice.webp" alt=""></div>'}</div></th></tr>
       <tr><th>Kolo</th>${list.map((i) => `<th>Kurt ${i + 1}${t.own && t.own[i] && !tight ? `, ${CATS[t.own[i]]}` : ''}</th>`).join('')}</tr></thead>
       <tbody>${slots.map((s) => `<tr><th>${shown.filter((m) => m.slot === s).every((m) => m.final) ? '<small>Finále</small>' : s + 1 + '.'}</th>${list.map((c) => cell(shown.find((m) => m.slot === s && m.court === c))).join('')}</tr>`).join('')}</tbody></table>`;
   }

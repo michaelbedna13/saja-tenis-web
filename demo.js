@@ -1,4 +1,4 @@
-/* Ukázková data: šest odehraných turnajů a jeden rozehraný. Jména jsou vymyšlená. */
+/* Ukázková data: devět odehraných turnajů ve dvou letech a jeden rozehraný. Jména jsou vymyšlená. */
 window.demoData = function () {
   'use strict';
   const names = ['Aleš', 'Bohouš', 'Cyril', 'Dan', 'Emil', 'Filip', 'Gusta', 'Honza', 'Ivan', 'Jarda', 'Kuba', 'Láďa', 'Míra', 'Ota'];
@@ -32,6 +32,9 @@ window.demoData = function () {
       build({ id: 'd5', name: 'Jarní dvojice', date: day(244), type: 'double', pairs: true, done: true }, [1, 2, 0, 7, 3, 8, 4, 10], null, 99),
       build({ id: 'd6', name: 'Zimní hala', date: day(318), courts: 2, cats: ['hrac', 'kreten'], done: true }, [0, 1, 2, 4, 5, 8, 9, 11, 12, 13], (i) => (i < 5 ? 'hrac' : 'kreten'), 99),
       build({ id: 'd2', name: 'Čtyřhry v hale', date: day(28), type: 'double', pairs: true, done: true }, [0, 3, 1, 6, 2, 9, 5, 11, 4, 7], null, 99),
+      build({ id: 'd7', name: 'Mikulášský turnaj', date: day(389), courts: 3, cats: ['hrac', 'hraten', 'kreten'], done: true }, [0, 1, 3, 4, 5, 6, 8, 9, 10, 12, 13], (i) => (i < 5 ? 'hrac' : i < 9 ? 'hraten' : 'kreten'), 99),
+      build({ id: 'd8', name: 'Srpnové dvojice', date: day(500), type: 'double', pairs: true, done: true }, [2, 5, 0, 8, 1, 10, 3, 6], null, 99),
+      build({ id: 'd9', name: 'První turnaj', date: day(592), done: true }, [0, 1, 2, 3, 5, 6], null, 99),
       build({ id: 'd3', name: 'Vánoční turnaj', date: day(0), courts: 3, cats: ['hrac', 'hraten', 'kreten'], own: ['hrac', 'hraten', 'kreten'] }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], (i) => (i < 5 ? 'hrac' : i < 9 ? 'hraten' : 'kreten'), 3),
     ],
   };
