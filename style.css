@@ -484,12 +484,12 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
   .five b { padding-right: 16px; }
   .five span { font-size: 18px; }
   .five .first a { padding-block: 8px 12px; }
-  .five .first b { grid-column: 2 / -1; padding: 0; font-size: 40px; }
+  .five .first b { grid-column: 2 / -1; padding: 0; font-size: min(40px, 10.4vw); }
   .five .first b.long { font-size: 27px; }
   .five .first span { grid-column: 2 / -1; margin-top: 4px; }
   .fivebox .link { margin: 10px 0 0; }
-  .champ { right: 20px; width: 122px; height: 116px; object-fit: cover; object-position: 50% 0; }
-  .fivebox .card { padding-bottom: 66px; }
+  .champ { right: 20px; width: 122px; height: 146px; object-fit: cover; object-position: 50% 0; }
+  .fivebox .card { padding-bottom: 92px; }
 }
 
 /* žebříček */
