@@ -1121,8 +1121,8 @@
     if (window.__stojanZnovu) { location.reload(); return; }
     if (merch) return;
     const box = $('merch-app');
+    box.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><p>Logo pro celou partu a${NB}výbava pro Kreténa roku.</p></div></div><div class="stojan"></div></div>`;
     const file = (tag, o) => new Promise((ok, no) => { document.head.append(Object.assign(document.createElement(tag), o, { onload: ok, onerror: no })); });
-    box.innerHTML = '<div class="ti"><div class="wrap"><h1>Merch</h1></div></div>';
     merch = Promise.all([file('link', { rel: 'stylesheet', href: 'merch/merch.css' }), file('script', { src: 'merch/merch.js' })])
       .then(() => { window.Merch(box); if (!box.hidden) settle(); })
       .catch(() => { merch = null; box.innerHTML = `<div class="ti"><div class="wrap"><h1>Merch</h1><p class="lead">Bez signálu se neotevře, načítá se z${NB}internetu. Turnaje a${NB}výsledky fungují dál.</p></div></div>`; });

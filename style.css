@@ -889,3 +889,24 @@ dialog:not([open]) { pointer-events: none; }
   .dip footer strong { text-shadow: none; font: 400 19pt/1 var(--blok); text-transform: uppercase; padding-bottom: 3mm; }
   .dip footer span { width: 62mm; margin-left: 12mm; padding-top: 2mm; border-top: .5mm solid var(--ink); font-size: 12pt; line-height: 1; }
 }
+
+/* ---------- merch: kostra ---------- */
+/* Hlavička a růžová plocha stojanu jsou tady, aby byly vidět hned. Zbytek sekce si app.js stáhne až při prvním otevření. */
+.merch p{margin:0;text-wrap:pretty}
+.merch .w{max-width:calc(clamp(1320px,82vw,1720px) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
+.merch .uvod{background:var(--pink);overflow:hidden}
+.merch .uvod .t{padding:clamp(30px,4vw,56px) 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px clamp(28px,5vw,80px);align-items:end}
+.merch .uvod .t h1{font-size:clamp(68px,10.4vw,150px)}
+.merch .uvod .t p{margin:0 0 .55em;max-width:27em}
+.merch .stojan{position:relative;height:clamp(520px,calc(100svh - 300px),860px);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;margin-top:0;background:linear-gradient(var(--pink) 77%,var(--deep) 93%)}
+.merch .uvod h1{padding:0}
+@media(max-width:900px){.merch .uvod .t{grid-template-columns:1fr;padding-bottom:0}.merch .uvod .t p{margin:8px 0 0}.merch .stojan{height:clamp(400px,calc(100svh - 300px),620px)}}
+@media(max-width:760px){.merch .uvod .t{padding-top:8px}}
+@media(max-width:760px){.merch .uvod .t h1{font-size:60px}}
+/* než se oblečení načte, poskakuje na ploše obličej z loga */
+.merch .stojan::after { content: ""; position: absolute; left: 50%; top: 42%; width: 92px; height: 82px; margin: -41px 0 0 -46px; background: url(img/logo.svg) center / contain no-repeat; pointer-events: none; opacity: 0; animation: ceka-vid .2s .35s forwards, ceka .42s .35s cubic-bezier(.3, 0, .4, 1) infinite alternate; }
+.merch .stojan[role]::after { opacity: 1; animation: ceka .42s cubic-bezier(.3, 0, .4, 1) infinite alternate; }
+.merch .stojan.hotovo::after, .merch .stojan.bez3d::after { content: none; }
+@keyframes ceka-vid { to { opacity: 1; } }
+@keyframes ceka { from { translate: 0 10px; scale: 1.05 .95; } to { translate: 0 -14px; } }
+@media (prefers-reduced-motion: reduce) { .merch .stojan::after { animation: ceka-vid .2s .35s forwards; } .merch .stojan[role]::after { animation: none; } }
