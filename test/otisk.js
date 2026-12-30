@@ -11,4 +11,5 @@ files.forEach((f) => h.update(f).update(read(f)));
 const hash = h.digest('hex').slice(0, 12);
 const now = sw.match(/OTISK = '([^']*)'/)[1];
 module.exports = { root, files, hash, now };
-if (require.main === module) { fs.writeFileSync(path.join(root, 'sw.js'), sw.replace(/OTISK = '[^']*'/, `OTISK = '${hash}'`)); console.log(hash); }
+/* `node --test` spouští i tenhle soubor, proto se beze změny nic nezapisuje: jiný test by mohl číst rozepsaný sw.js. */
+if (require.main === module) { if (now !== hash) fs.writeFileSync(path.join(root, 'sw.js'), sw.replace(/OTISK = '[^']*'/, `OTISK = '${hash}'`)); console.log(hash); }
