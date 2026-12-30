@@ -38,9 +38,14 @@
   };
   const go = () => { if (calm.matches) { p = open ? 1 : 0; r = open ? 0 : REST; paint(); } else if (!run) { last = performance.now(); run = requestAnimationFrame(step); } };
   const roll = () => { if (!open && mic.offsetWidth) { goal = REST + scrollY * 0.35; go(); } };
+  const tint = document.querySelector('meta[name=theme-color]');
+  const pink = tint && tint.content;
+  const place = () => { root.style.setProperty('--vis', innerHeight + 'px'); root.style.setProperty('--od', scrollY + 'px'); };
   function toggle(on) {
     if (on === open) return;
     open = on;
+    if (on) place();
+    if (tint) tint.content = on ? '#0f4a37' : pink;
     root.classList.toggle('menu', on);
     mic.setAttribute('aria-expanded', on);
     document.querySelectorAll('main, .foot, .logo').forEach((e) => { e.inert = on; });
@@ -53,6 +58,7 @@
   addEventListener('hashchange', () => toggle(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { toggle(false); mic.focus(); } });
   matchMedia('(min-width: 761px)').addEventListener('change', () => toggle(false));
+  addEventListener('resize', () => { if (open) place(); });
   addEventListener('scroll', roll, { passive: true });
   paint();
   roll();

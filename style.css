@@ -141,9 +141,10 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
   .mic:focus-visible { outline: none; }
   .mic:focus-visible svg { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
   .menu .mic:focus-visible svg { outline-color: var(--milk); }
-  /* menu se rozevře z míčku */
-  nav { position: fixed; z-index: 6; inset: 0; flex-direction: column; align-items: flex-start; justify-content: safe center; gap: 4px; padding: 84px var(--pad) 210px; overflow: hidden auto; background: var(--green); visibility: hidden; clip-path: circle(0 at calc(100% - 40px) 36px); transition: clip-path .34s cubic-bezier(.77, 0, .175, 1), visibility 0s .34s; }
-  .menu nav { visibility: visible; clip-path: circle(150vmax at calc(100% - 40px) 36px); transition: clip-path .62s cubic-bezier(.5, 0, .2, 1), visibility 0s; }
+  /* Menu se rozevře z míčku. Otevřené je součástí stránky, ne připíchnuté: pod lištu Safari by se z připíchnutého dostala jen barva, kresba ne.
+     Nahoře přesahuje o 140 px a dole o 260 px; --vis (výška okna) a --od (posunutí stránky) nastavuje lista.js. */
+  nav { position: fixed; z-index: 6; inset: -140px 0 auto; height: calc(var(--vis, 100svh) + 400px); flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 224px var(--pad) 470px; overflow: hidden; visibility: hidden; clip-path: circle(0 at calc(100% - 40px) 176px); transition: clip-path .34s cubic-bezier(.77, 0, .175, 1), visibility 0s .34s, background-color 0s .34s; }
+  .menu nav { position: absolute; top: calc(var(--od, 0px) - 140px); background: var(--green); visibility: visible; clip-path: circle(190vmax at calc(100% - 40px) 176px); transition: clip-path .62s cubic-bezier(.5, 0, .2, 1), visibility 0s, background-color 0s; }
   nav a { flex: none; min-height: 0; padding: 5px 0; color: #fff; font: 400 clamp(38px, 12.4vw, 56px)/1.12 var(--blok); letter-spacing: .04em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
   nav a > svg { display: none; }
   nav span { background: none; }
@@ -151,9 +152,9 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
   nav a:active { opacity: .7; }
   nav a:focus-visible { outline-color: var(--milk); }
   nav .jen-m { display: inline-flex; margin-top: 18px; min-height: 44px; font: 600 20px/1.2 var(--text, inherit); letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
-  nav img { display: block; position: absolute; left: 50%; bottom: 0; width: min(100%, 440px); height: 190px; object-fit: cover; object-position: 50% 0; translate: -50% 0; pointer-events: none; }
-  @media (max-height: 480px) { nav { padding-block: 24px; } nav a { font-size: 34px; } nav .jen-m { margin-top: 8px; } nav img { left: auto; right: 0; translate: none; width: 50%; height: 150px; } }
-  html.menu { overflow: hidden; }
+  nav img { display: block; position: absolute; left: 50%; top: calc(var(--vis, 100svh) - 50px); width: min(100%, 440px); translate: -50% 0; pointer-events: none; }
+  @media (max-height: 480px) { nav { padding-block: 154px 270px; } nav a { font-size: 34px; } nav .jen-m { margin-top: 8px; } nav img { left: auto; right: 0; top: calc(var(--vis, 100svh) - 10px); translate: none; width: 50%; } }
+  html.menu { overflow: hidden; background: var(--green); }
   main .sum { isolation: isolate; color: var(--ink); background: linear-gradient(rgb(255 255 255 / .8), rgb(255 250 245 / .72)); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); backdrop-filter: blur(14px) saturate(1.9) brightness(1.08); box-shadow: inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .4), inset 0 -10px 16px -10px rgb(255 255 255 / .8), 0 12px 32px -8px rgb(12 59 44 / .38), 0 2px 6px rgb(12 59 44 / .14); }
   main .sum { background: rgb(255 250 245 / .88); }
   .foot { padding-bottom: 12px; }
