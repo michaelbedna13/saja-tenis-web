@@ -762,7 +762,6 @@
       job('kreten', 'pohar-kreten', 'Diplomy', last && winnersOf(last).length ? `${esc(last.name)}. Pro vítěze a${NB}jeden za${NB}účast.` : 'Budou, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('paperdip', last, 'Vytisknout diplomy') : ''),
     ], DEMO ? 'V' + NB + 'ukázce se tisknout nedá.' : '') : '';
     const chat = part('Do' + NB + 'chatu', [
-      job('hrac', 'hrac', 'Pozvánka', `Obrázek s${NB}názvem, datem a${NB}místem. Turnaj k${NB}tomu ještě nemusí být založený.`, `<button class="btn ghost" data-do="invite">${ico('sdilet')}Vytvořit pozvánku</button>`),
       job('hraten', 'vitez', 'Výsledky', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
       job('kreten', '<img src="samolepky/out.png" alt="">', 'Samolepky', `Devět kreseb do${NB}WhatsAppu. Najde je každý i${NB}dole v${NB}merchi.`, `<a class="btn ghost" href="#samolepky">Otevřít samolepky</a>`),
     ]);
@@ -884,7 +883,6 @@
     dlg.showModal();
   }
   function submitDialog() {
-    if (box.kind === 'invite') return;
     if (box.kind === 'match') {
       const { t, m, isNew } = box;
       if (isNew) {
@@ -937,38 +935,6 @@
       winners: winnersOf(t).map(({ c, w }) => ({ cat: c, text: w.map((r) => teamText(r.id)).join(w[0].ids.length > 1 ? ', ' : ' a' + NB).replaceAll(' a' + NB, ' A' + NB), label: [wonAs(t, c, w), ...(final(c) ? [`Finále${NB}${score(final(c))}`] : [])] })),
       tables: cats.map((c) => ({ cat: c, label: c && CATS[c], rows: L.standings(t, c).filter((r) => r.played).slice(0, c ? 3 : 5).map((r) => ({ rank: r.rank, names: r.ids.map(name), points: anyFinal ? '' : pl(r.points, 'bod', 'body', 'bodů') })) })).filter((x) => x.rows.length),
     };
-  }
-  /* Pozvánka: obrázek se překreslí po každé změně. Místo si prohlížeč pamatuje. */
-  const PLACE = 'saja-tenis-misto';
-  function openInvite() {
-    const t = state.tournaments.filter((q) => !q.done && !q.matches.some(L.isPlayed)).sort(byDate)[0];
-    const sat = new Date(); sat.setDate(sat.getDate() + (6 - sat.getDay() || 7));
-    const iso = `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}-${String(sat.getDate()).padStart(2, '0')}`;
-    let place = ''; try { place = localStorage.getItem(PLACE) || ''; } catch { /* bez úložiště */ }
-    const mine = box = { kind: 'invite', turn: 0 };
-    const f = (id, l, v, type = 'text', extra = '') => `<div class="field"><label for="i-${id}">${l}</label><input id="i-${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
-    dlg.innerHTML = `<form method="dialog" id="df"><h2 tabindex="-1" autofocus style="margin-bottom:18px">Pozvánka</h2><div class="inv">${f('name', 'Název', t ? t.name : '', 'text', 'maxlength="60" placeholder="Tenisový turnaj" autocomplete="off"')}${f('date', 'Datum', t && t.date >= today() ? t.date : iso, 'date')}${f('time', 'Od kolika', '10:00', 'time')}${f('where', 'Kde', place, 'text', 'maxlength="80" autocomplete="off"')}</div><div class="shot"><p role="status">Kreslím obrázek</p></div>${DEMO ? `<p class="note">${matchMedia('(pointer: coarse)').matches ? 'Podrž obrázek prstem' : 'Klikni na obrázek pravým tlačítkem'} a${NB}ulož si ho.</p>` : ''}<p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zavřít</button></div></form>`;
-    dlg.showModal();
-    const val = (id) => $('i-' + id).value.trim();
-    mine.draw = async () => {
-      const turn = ++mine.turn;
-      const name = val('name') || 'Tenisový turnaj';
-      const day = val('date') || iso;
-      const d = new Date(...day.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
-      const when = `Hrajeme ${['v neděli', 'v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu'][d.getDay()]} ${d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' }).replace(/ /g, NB)}`.replace(/ (ve?) /, ` $1${NB}`);
-      try { localStorage.setItem(PLACE, val('where')); } catch { /* bez úložiště */ }
-      try {
-        const cv = await window.obrazekPozvanky({ name, when, from: val('time') && `Od${NB}${val('time').replace(/^0/, '')}`, where: val('where'), season: season(day) });
-        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-        if (box !== mine || !dlg.open || turn !== mine.turn) return;
-        mine.file = new File([blob], 'pozvanka.png', { type: 'image/png' });
-        dlg.querySelector('.shot').innerHTML = `<img src="${cv.toDataURL('image/png')}" alt="Pozvánka: ${esc(name)}, ${esc(when)}">`;
-        if (DEMO || dlg.querySelector('.end .btn:not(.ghost)')) return;
-        const can = !!(navigator.canShare && navigator.canShare({ files: [mine.file] }));
-        dlg.querySelector('.end').insertAdjacentHTML('beforeend', can ? `<button type="button" class="btn" data-do="send">${ico('sdilet')}Poslat</button>` : `<button type="button" class="btn" data-do="savepic">${ico('stahnout')}Stáhnout</button>`);
-      } catch { if (box === mine && dlg.open) dialogError('Obrázek se nepodařilo nakreslit. Zkus to znovu.'); }
-    };
-    mine.draw();
   }
   async function openPicture(t) {
     const mine = box = { kind: 'picture' };
@@ -1049,7 +1015,6 @@
     /* Tisk ze stránky správce: papír se přidá na konec stránky, na obrazovce není vidět. */
     papersheet(el) { const t = find(el.dataset.id); view.show = ''; paper(printSheet(t, t.done ? t.matches.filter(L.isPlayed) : t.matches)); inked(act.print); },
     papersigns(el) { paper(signs(find(el.dataset.id))); inked(act.diplom); },
-    invite() { openInvite(); },
     async pack() { const files = packs && await packs; if (!files) return toast('Samolepky se nepodařilo načíst. Zkus to znovu.', false); navigator.share({ files }).catch(() => {}); },
     paperdip(el) { paper(diplomas(find(el.dataset.id))); inked(act.diplom); },
     retry() { offline = false; render(); sync(); },
@@ -1218,7 +1183,6 @@
   document.addEventListener('input', (e) => {
     const k = e.target.dataset.k;
     if (k && draft) { draft[k] = e.target.value; summary(); }
-    if (box && box.kind === 'invite' && dlg.contains(e.target)) { clearTimeout(box.wait); box.wait = setTimeout(box.draw, 250); }
     if (e.target.id === 'd-file' && e.target.files[0]) e.target.files[0].text().then((s) => { $('d-text').value = s; });
   });
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });
