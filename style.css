@@ -28,8 +28,9 @@
 * { box-sizing: border-box; min-width: 0; }
 /* prstem jde jen posouvat, ne přibližovat */
 html, body { touch-action: pan-x pan-y; }
-html { scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; accent-color: var(--green); }
-body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; background: var(--milk); color: var(--ink); font: 400 18px/1.5 Figtree, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; overflow-x: clip; }
+/* Růžová je i pod stránkou, aby se ukázala při přetažení nahoře i dole. Mléčný podklad mají až jednotlivé stránky. */
+html { background: var(--pink); scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; accent-color: var(--green); }
+body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; background: var(--pink); color: var(--ink); font: 400 18px/1.5 Figtree, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; overflow-x: clip; }
 ::selection { background: var(--ink); color: var(--pink); }
 h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
@@ -48,7 +49,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 button, a, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 [hidden] { display: none !important; }
-main { outline: 0; flex: 1; padding-bottom: var(--part); }
+main { outline: 0; flex: 1; padding-bottom: var(--part); background: var(--milk); }
 main:has(> .hero), main:has(> .lost) { padding-bottom: 0; }
 main[hidden] { display: none; }
 .wrap { width: 100%; max-width: calc(clamp(1320px, 82vw, 1720px) + 2 * var(--pad)); margin-inline: auto; padding-inline: var(--pad); }
@@ -68,7 +69,6 @@ section { padding-block: var(--part) 0; }
   /* odsazení nesou prvky v obsahu, jinak by stránka poskočila při procházení lišty klávesnicí */
   html { scroll-padding-top: 0; }
   main :is(a, button, input, select, textarea, section) { scroll-margin-top: 88px; }
-  body { background: linear-gradient(var(--pink), var(--pink)) 0 0 / 100% 92px no-repeat var(--milk); }
   .top { position: sticky; top: -28px; z-index: 5; background: none; transition: background-color .2s; }
   .top.small { background: var(--pink); }
   .top .wrap > * { transition: transform .32s var(--ease); }
@@ -653,8 +653,8 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .lost h1 { font-size: clamp(50px, 11vw, 150px); }
 .lost .lead { max-width: 34ch; margin: 20px auto 26px; }
 .lost > img { width: min(760px, 118vw, 72svh); margin: 0 auto -2px; flex: none; align-self: center; }
-body:has(.lost) { padding-bottom: 0; background: var(--pink); }
-main:has(> .lost) { display: flex; }
+body:has(.lost) { padding-bottom: 0; }
+main:has(> .lost) { display: flex; background: none; }
 body:has(.lost) .foot { display: none; }
 .logo > img { width: 58px; }
 
