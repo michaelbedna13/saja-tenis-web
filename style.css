@@ -177,7 +177,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 /* velké nadpisy na růžové: bílé s tmavou linkou a stínem jako nálepka */
 @supports (paint-order: stroke fill) {
   .top .logo span { color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .055em; }
-  .hero:not(.cup) h1, .ti h1, .lost h1, .uvod h1, .champs b, .cat-head h3, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
+  .hero:not(.cup) h1, .ti h1, .lost h1, .uvod h1, .champs b, .cat-head h3, .reel h3, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
 }
 @media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
@@ -399,9 +399,9 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 }
 .reel > li { display: grid; scroll-snap-align: start; }
 .reel .card { display: flex; flex-direction: column; padding: 0 26px 26px; text-decoration: none; }
-.reel h3 { font-size: 26px; overflow-wrap: anywhere; }
+.reel h3 { font-size: 33px; line-height: 1.16; overflow-wrap: anywhere; text-wrap: balance; }
 .reel p, .winners span { font-size: 17px; color: var(--soft); }
-.reel h3 + p { margin-top: 6px; }
+.reel h3 + p { margin-top: 10px; }
 .reel .none, .winners { margin-top: 20px; }
 .winners { display: grid; gap: 12px; }
 .winners b, .winners span { display: block; line-height: 1.3; }
