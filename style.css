@@ -401,6 +401,9 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .arrows button:first-child .ico { scale: -1 1; }
 .reel { --edge: max(var(--pad), calc((100vw - clamp(1320px, 82vw, 1720px)) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: clamp(280px, 27vw, 420px); justify-content: start; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--edge); padding: 6px var(--edge); margin-block: -6px; scrollbar-width: none; }
 .reel::-webkit-scrollbar { display: none; }
+/* odkaz pod řadou karet sedí v mezeře nad žebříčkem vedle nohou, proto nemá vlastní výšku */
+.vse { position: relative; z-index: 2; height: 0; }
+.vse .link { margin-top: 18px; }
 /* všechny turnaje podle let */
 .year { display: grid; grid-template-columns: 220px 1fr; gap: 0 32px; padding-top: 20px; border-top: 3px solid var(--ink); }
 .year + .year { margin-top: 48px; }
@@ -471,8 +474,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
   .reel .card:hover .scene img { scale: 1.03; }
 }
 .fivebox { position: relative; padding-top: 40px; }
-.legs { position: absolute; z-index: 1; left: min(38%, 480px); top: calc(-1 * var(--part)); width: 104px; height: calc(var(--part) + 104px); overflow: hidden; pointer-events: none; }
-.low:has(.year) + .low .legs { display: none; }
+.legs { position: absolute; z-index: 1; left: min(38%, 480px); top: calc(-1 * var(--part) - 8px); width: 104px; height: calc(var(--part) + 104px); overflow: hidden; pointer-events: none; }
 .legs img { position: absolute; bottom: 0; width: 100%; transform-origin: 50% 100%; }
 .fivebox .card { position: relative; padding: 48px 56px 40px; background: var(--green); color: var(--milk); transform-origin: 50% 100%; }
 .fivebox h2 { font-size: clamp(34px, 3.4vw, 48px); }

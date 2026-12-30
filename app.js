@@ -293,12 +293,10 @@
     return `<li><a class="card ${season(t.date)}" href="#t-${t.id}">${scene(t)}
       <h3>${lines(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><img src="img/hlava-${c || 'hrac'}.webp" alt="" width="46" height="46" loading="lazy"><b>${wonBy(w)}</b>${c ? `<span aria-hidden="true">${CATS[c]}</span>` : ''}<span class="vh">${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
   }
-  /* Řada karet do strany. Od pěti turnajů jde přepnout na seznam podle let. */
+  /* Řada karet do strany. Od pěti turnajů pod ní vede odkaz na stránku se seznamem podle let. */
   function reel(id, name, list) {
-    const all = view.all === id && list.length > 4;
-    return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><div class="row">${list.length > 4 ? `<button class="link" id="all-${id}" data-do="all" data-v="${id}" aria-expanded="${all}">${all ? 'Zpátky na karty' : 'Ukázat všechny'}</button>` : ''}
-      <span class="arrows"${all ? ' hidden' : ''}><button id="prev-${id}" data-do="slide" data-v="-1" aria-label="Předchozí turnaje">${ico('sipka')}</button><button id="next-${id}" data-do="slide" data-v="1" aria-label="Další turnaje">${ico('sipka')}</button></span></div></div></div>
-      ${all ? years(list) : `<ul class="reel${list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul>`}</section>`;
+    return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><span class="arrows"><button id="prev-${id}" data-do="slide" data-v="-1" aria-label="Předchozí turnaje">${ico('sipka')}</button><button id="next-${id}" data-do="slide" data-v="1" aria-label="Další turnaje">${ico('sipka')}</button></span></div></div>
+      <ul class="reel${list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul>${id === 'done' && list.length > 4 ? '<div class="wrap vse"><a class="link" href="#historie">Všechny turnaje</a></div>' : ''}</section>`;
   }
   /* Seznam podle let: na řádku den, název a vítězové. */
   function years(list) {
@@ -312,6 +310,10 @@
       return `<div class="year"><div><h3>${y}</h3><p>${pl(of.length, 'turnaj', 'turnaje', 'turnajů')}</p></div><ul>${of.map(line).join('')}</ul></div>`;
     }).join('')}</div>`;
   }
+  function archive() {
+    const all = [...state.tournaments].sort(byDate);
+    return `${top(`<h1>Všechny turnaje</h1><p class="lead">${all.length ? `${pl(all.length, 'turnaj', 'turnaje', 'turnajů')}, nejnovější nahoře. Klepnutím otevřeš rozpis i${NB}pořadí.` : 'Zatím tu žádný není.'}</p>`)}<div class="after">${years(all)}</div>`;
+  }
   const pos = {};
   /* Šipky zhasnou na krajích a zmizí, když se všechny karty vejdou. */
   function edge(u) {
@@ -323,7 +325,7 @@
     p.parentNode.style.visibility = max < 8 ? 'hidden' : '';
   }
   function reels() {
-    app.querySelectorAll('.reel:not(.all)').forEach((u) => {
+    app.querySelectorAll('.reel').forEach((u) => {
       u.scrollTo({ left: pos[u.dataset.reel] || 0, behavior: 'instant' });
       u.addEventListener('scroll', () => edge(u), { passive: true });
       edge(u);
@@ -422,7 +424,7 @@
       const pairs = L.fixed(t);
       const off = (pairs ? L.teams(t).filter((p) => p.active) : active).filter((p) => !p.id.split('|').some((id) => on.has(id))).map((p) => esc(teamText(p.id)));
       now = `<section class="plan slot now"><div class="wrap"><div class="head"><h2>${nowTitle(t, next)}</h2>${tools}</div>${cards(t, shown.filter((m) => m.slot === next).sort((a, b) => a.court - b.court))}${off.length && !last(next) ? `<p class="off">Volno ${pairs || off.length > 1 ? 'mají' : 'má'} ${pairs ? off.join(', ') : off.join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}.</p>` : ''}</div></section>`;
-      const queue = admin && t.matches.filter((m) => !L.isPlayed(m) && !m.final).length > 1;
+      const queue = admin && canOrder(t);
       rest = part('Další kola', make(slots.filter((s) => s > next)), more, queue ? `<button class="link" data-do="order">${ico('poradi')}Změnit pořadí</button>` : '');
       past = part('Odehraná kola', make(slots.filter((s) => s < next).reverse()));
     }
@@ -761,7 +763,7 @@
       const played = t.matches.filter(L.isPlayed).length;
       const ms = next === Infinity ? [] : t.matches.filter((m) => m.slot === next).sort((a, b) => a.court - b.court);
       const say = ms.length ? `Odehráno ${played} z${NB}${t.matches.length}. Výsledek zapíšeš klepnutím na${NB}zápas.` : !t.matches.length ? `Zatím bez zápasů. Hráče přidáš přes Upravit turnaj.` : !hasFinal(t) && L.finals(t).length ? `Základní část je odehraná. V${NB}rozpisu připrav finále, nebo turnaj ukonči.` : `Všechno je odehrané. V${NB}rozpisu turnaj ukonči.`;
-      return `<section class="card slot now live"><h3 class="big">${esc(t.name)}</h3><p class="text">${say}</p>${ms.length ? `<h4>${nowTitle(t, next)}</h4>${ms.map((m) => row(t, m, stacked(t))).join('')}` : ''}<div class="row"><a class="btn" href="#t-${t.id}">Otevřít rozpis</a><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div></section>`;
+      return `<section class="card slot now live"><h3 class="big">${esc(t.name)}</h3><p class="text">${say}</p>${ms.length ? `<h4>${nowTitle(t, next)}</h4>${ms.map((m) => row(t, m, stacked(t))).join('')}` : ''}<div class="row"><a class="btn" href="#t-${t.id}">Otevřít rozpis</a><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a>${canOrder(t) ? `<button class="link" data-do="order" data-id="${t.id}">${ico('poradi')}Změnit pořadí</button>` : ''}</div></section>`;
     };
     const pic = (k, img) => `<span class="cat-head k-${k}">${img[0] === '<' ? img : `<img src="img/${img}.webp" alt="">`}</span>`;
     const tile = (href, k, img, h, text) => `<a class="card tile" href="${href}">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p></a>`;
@@ -966,6 +968,8 @@
   }
   /* Pořadí zápasů jako fronta písniček: zápas se chytí za úchyt a přetáhne. Kola se po každém přesunu hned přepočítají,
      do turnaje se zapíšou až tlačítkem Uložit pořadí. */
+  /* přeskládat jde jen to, co se ještě nehrálo, a jen když je co s čím prohodit */
+  const canOrder = (t) => t.matches.filter((m) => !L.isPlayed(m) && !m.final).length > 1;
   function openOrder(t) {
     box = { kind: 'order', id: t.id, t: JSON.parse(JSON.stringify(t)), hit: '' };
     dlg.innerHTML = `<form method="dialog" id="df"><h2>Pořadí zápasů</h2><p class="crop-help">Chyť zápas za úchyt a${NB}přetáhni ho, kam potřebuješ.</p><ol class="queue" id="queue"></ol><div class="end stay"><p class="err" id="derr" role="status" hidden></p><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn" id="d-save" disabled>Uložit pořadí</button></div></form>`;
@@ -982,12 +986,19 @@
       const up = e.key === 'ArrowUp';
       if (!li || (!up && e.key !== 'ArrowDown')) return;
       e.preventDefault();
-      const all = [...list.querySelectorAll('li[data-q]')];
-      const by = all[all.indexOf(li) + (up ? -1 : 1)];
-      if (!by) return;
-      by[up ? 'before' : 'after'](li);
-      dropQueue(li.dataset.q, Number(by.dataset.s));
-      list.querySelector(`[data-q="${li.dataset.q}"] .grip`).focus();
+      /* Soused ze stejného kola na jiném kurtu nic nezmění, proto se zkouší další, dokud se zápas opravdu nepohne. */
+      const id = li.dataset.q;
+      const row = () => list.querySelector(`[data-q="${id}"]`);
+      const state = () => [...list.querySelectorAll('li[data-q]')].map((q) => q.dataset.q + q.dataset.s).join();
+      const was = state();
+      for (let k = 1; state() === was; k++) {
+        const all = [...list.querySelectorAll('li[data-q]')];
+        const by = all[all.indexOf(row()) + (up ? -k : k)];
+        if (!by) break;
+        by[up ? 'before' : 'after'](row());
+        dropQueue(id, Number(by.dataset.s));
+      }
+      row().querySelector('.grip').focus();
     };
   }
   const waiting = (t) => t.matches.filter((m) => !L.isPlayed(m) && !m.final).sort((a, b) => a.slot - b.slot || a.court - b.court);
@@ -1176,7 +1187,7 @@
 
   /* ---------- akce ---------- */
   /* Tohle smí každý, ostatní akce jen správce. */
-  const OPEN = ['all', 'slide', 'picture', 'pack', 'send', 'savepic', 'tab', 'sort', 'print', 'diplom', 'close', 'retry'];
+  const OPEN = ['slide', 'picture', 'pack', 'send', 'savepic', 'tab', 'sort', 'print', 'diplom', 'close', 'retry'];
   const here = () => find((location.hash.match(/^#t-(.+)$/) || [])[1]);
   const act = {
     undo() { if (!undo) return; state = JSON.parse(undo); undo = null; draft = null; persist(); $('toast').hidden = true; render(); },
@@ -1188,7 +1199,6 @@
       const box = app.querySelector('.split');
       if (box.getBoundingClientRect().top < 0) scrollTo({ top: box.getBoundingClientRect().top + scrollY, behavior: 'instant' });
     },
-    all(b) { view.all = view.all === b.dataset.v ? null : b.dataset.v; render(); },
     slide(b) { const u = b.closest('section').querySelector('.reel'); const step = u.children[1] ? u.children[1].offsetLeft - u.children[0].offsetLeft : u.clientWidth; u.scrollBy({ left: Number(b.dataset.v) * step * Math.max(1, Math.floor(u.clientWidth / step)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); },
     sort(b) { view.sort = b.dataset.v; render(); },
     match(b) { const t = find(b.dataset.t); openMatch(t, t.matches.find((m) => m.id === b.dataset.id)); },
@@ -1285,7 +1295,7 @@
       download(new Blob([JSON.stringify(state)], { type: 'application/json' }), `tenis-zaloha-${today()}.json`);
     },
     picture(el) { const t = el.dataset.id ? find(el.dataset.id) : here(); if (t) openPicture(t); },
-    order() { const t = here(); if (t) openOrder(t); },
+    order(el) { const t = find(el.dataset.id) || here(); if (t) openOrder(t); },
     photo() { const t = here(); if (t) openPhoto(t); },
     nophoto() { const t = find(box.t.id); dlg.close(); if (t) change(() => { t.photo = null; }, 'Fotka je z karty pryč'); },
     send() { navigator.share({ files: [box.file] }).then(() => dlg.close(), (e) => { if (e.name !== 'AbortError') act.savepic(); }); },
@@ -1366,6 +1376,7 @@
     else if (kind === 'zebricek') html = ladder();
     else if (kind === 'hraci') html = people();
     else if (kind === 'samolepky') html = stickers();
+    else if (kind === 'historie' && !(DB && ver === null)) html = archive();
     else if (kind === 'merch') html = '';
     else if (h === 'turnaje' || (DB && ver === null)) html = home();
     else html = lost(kind);
@@ -1392,7 +1403,7 @@
     if (want !== null && want <= document.documentElement.scrollHeight - innerHeight) { scrollTo({ top: want, behavior: 'instant' }); want = null; }
   }
 
-  addEventListener('resize', () => app.querySelectorAll('.reel:not(.all)').forEach(edge));
+  addEventListener('resize', () => app.querySelectorAll('.reel').forEach(edge));
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-do]');
     if (b && !b.disabled && (isAdmin() || OPEN.includes(b.dataset.do))) act[b.dataset.do](b);
