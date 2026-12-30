@@ -495,9 +495,11 @@
   function newDraft() {
     const last = state.tournaments.slice().sort(byDate)[0] || {};
     const four = state.tournaments.filter((t) => t.type === 'double').sort(byDate)[0];
-    return { id: null, name: '', date: today(), courts: last.courts || 2, type: last.type || 'single', pairs: four ? four.pairs : true, format: last.format || 'robin', perPlayer: last.perPlayer || 3, sets: last.sets || 1, cats: (last.cats || []).slice(), byCat: !!last.own, own: null, players: [], text: '' };
+    return { id: null, name: '', date: today(), courts: last.courts || 2, type: last.type || 'single', pairs: four ? four.pairs : true, format: last.format || 'robin', perPlayer: last.perPlayer || 3, sets: last.sets || 1, cats: (last.cats || []).slice(), byCat: null, own: null, players: [], text: '' };
   }
-  const editDraft = (t) => ({ ...JSON.parse(JSON.stringify({ ...t, matches: undefined })), byCat: !!t.own, players: t.players.filter((p) => p.active).map((p) => ({ ...p })), text: '' });
+  const editDraft = (t) => ({ ...JSON.parse(JSON.stringify({ ...t, matches: undefined })), byCat: t.cats.length ? !!t.own : null, players: t.players.filter((p) => p.active).map((p) => ({ ...p })), text: '' });
+  /* Kurty podle kategorií jsou výchozí (null). Dokud si je správce sám nevybere, při málu kurtů se bez ptaní dělí. */
+  const ownOn = (d) => d.cats.length > 0 && (d.byCat === null ? d.courts >= d.cats.length : d.byCat);
   /* Pevné dvojice v rozepsaném formuláři. */
   const draftTeams = () => L.teams({ ...draft, matches: [], players: draft.players.map((p) => ({ ...p, active: true })) });
   const inDraft = (id) => draft.players.find((p) => p.id === id);
@@ -511,12 +513,12 @@
 
   function merged() {
     const old = draft.id ? find(draft.id) : null;
-    const { text, lone, byCat, ...d } = draft;
+    const { text, lone, byCat: _, ...d } = draft;
     const mates = L.fixed(d) ? new Set(draftTeams().flatMap((p) => p.id.split('|'))) : new Set();
     const t = { ...d, done: false, matches: old ? old.matches : [], pairs: L.fixed(d), players: d.players.map((p) => ({ ...p, mate: mates.has(p.id) ? p.mate : null, active: true })) };
     if (old) old.players.forEach((p) => { if (!t.players.some((x) => x.id === p.id) && old.matches.some((m) => L.isPlayed(m) && m.a.concat(m.b).includes(p.id))) t.players.push({ ...p, mate: null, active: false }); });
     if (t.type === 'double' && !t.pairs) t.format = 'count';
-    t.own = byCat && t.cats.length ? t.own || L.suggestCourts(t) : null;
+    t.own = ownOn(draft) ? t.own || L.suggestCourts(t) : null;
     return t;
   }
   function problem(t) {
@@ -535,7 +537,7 @@
       const min = pairs ? 2 : need;
       if (no.length) return no.length > (pairs ? 1 : 3) ? `Vyber kategorii ještě u${NB}${no.length} ${pairs ? 'dvojic' : 'hráčů'}.` : `Vyber kategorii: ${no.map((p) => teamText(p.id)).join(', ')}.`;
       for (const c of t.cats) { const n = units.filter((p) => p.cat === c).length; if (n < min) return `V kategorii ${CATS[c]} ${n ? (n > 1 && n < 5 ? 'jsou ' : 'je ') + (pairs ? dvo(n) : hra(n)) : 'nikdo není'}, potřeba jsou aspoň ${min}.`; }
-      if (draft.byCat) {
+      if (ownOn(draft)) {
         if (t.courts < t.cats.length) return `Aby měla každá kategorie svůj kurt, ${t.cats.length > 2 ? 'jsou potřeba aspoň 3' + NB + 'kurty' : 'jsou potřeba aspoň 2' + NB + 'kurty'}.`;
         const none = t.cats.find((c) => !t.own.includes(c));
         if (none) return `Kategorie ${CATS[none]} nemá žádný kurt.`;
@@ -549,11 +551,12 @@
     const d = draft;
     const old = d.id && find(d.id);
     const locked = !!old && old.matches.some(L.isPlayed);
-    const seg = (key, opts, dis) => `<div class="seg">${opts.map(([v, l]) => `<button type="button" id="s-${key}-${v}" data-do="set" data-k="${key}" data-v="${v}" aria-pressed="${String(key === 'cats' ? d.cats.length : d[key]) === String(v)}"${dis ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
+    const seg = (key, opts, dis) => `<div class="seg">${opts.map(([v, l]) => `<button type="button" id="s-${key}-${v}" data-do="set" data-k="${key}" data-v="${v}" aria-pressed="${String(key === 'cats' ? d.cats.length : key === 'byCat' ? ownOn(d) : d[key]) === String(v)}"${dis ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
     const step = (key, lo, hi, by) => `<div class="step"><button type="button" id="m-${key}" data-do="step" data-k="${key}" data-v="${-by}" aria-label="Méně"${d[key] <= lo ? ' disabled' : ''}>−</button><output>${d[key]}</output><button type="button" id="p-${key}" data-do="step" data-k="${key}" data-v="${by}" aria-label="Více"${d[key] >= hi ? ' disabled' : ''}>+</button></div>`;
     const rest = state.players.filter((p) => !d.players.some((x) => x.id === p.id)).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
     const full = d.players.length >= MAX_PLAYERS;
-    const ownList = d.byCat && d.cats.length ? merged().own : null;
+    const own = ownOn(d);
+    const ownList = own ? merged().own : null;
     const pairs = L.fixed(d);
     const duos = pairs ? draftTeams() : [];
     const alone = pairs ? d.players.filter((p) => !duos.some((x) => x.id.split('|').includes(p.id))) : [];
@@ -574,7 +577,7 @@
         <div class="field full"><span class="lab">Kurty</span>${step('courts', 1, 8, 1)}</div>
         ${d.cats.length ? `<div class="field full"><span class="lab">Rozdělení kurtů</span>${seg('byCat', [['false', 'Společné'], ['true', 'Podle kategorií']])}</div>` : ''}
         ${ownList ? `<ul class="own full">${ownList.map((o, i) => `<li><span>Kurt ${i + 1}</span><div class="seg">${d.cats.map((c) => `<button type="button" id="o-${i}-${c}" data-do="own" data-id="${i}" data-v="${c}" aria-pressed="${o === c}">${CATS[c]}</button>`).join('')}</div></li>`).join('')}</ul>` : ''}</div>
-        ${d.cats.length ? `<p class="note">${d.cats.map((c) => CATS[c]).join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}. Každá kategorie hraje mezi sebou a${NB}má vlastní pořadí${d.byCat ? `. Menší skončí dřív a${NB}její kurt pak zůstane volný` : `, o${NB}kurty se dělí`}.</p>` : ''}</fieldset></div>
+        ${d.cats.length ? `<p class="note">${d.cats.map((c) => CATS[c]).join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}. Každá kategorie hraje mezi sebou a${NB}má vlastní pořadí${own ? `. Menší skončí dřív a${NB}její kurt pak zůstane volný` : `, o${NB}kurty se dělí${d.courts < d.cats.length ? `. Aby měla každá svůj, jsou potřeba aspoň ${d.cats.length}` : ''}`}.</p>` : ''}</fieldset></div>
       <fieldset class="card"><legend>Hráči, ${d.players.length} z${NB}${MAX_PLAYERS}</legend>
         <div class="add"><div class="field"><label for="f-text">Přidej jméno, víc jmen odděl čárkou</label><input id="f-text" data-k="text" placeholder="Aleš, Bohouš" autocomplete="off" enterkeyhint="done" value="${esc(d.text)}"${full ? ' disabled' : ''}></div><button type="button" class="btn ghost" data-do="addname"${full ? ' disabled' : ''}>Přidat</button></div>
         ${rest.length ? `<div class="chips">${rest.map((p) => `<button type="button" class="chip" data-do="pick" data-id="${p.id}"${full ? ' disabled' : ''}>+${NB}${esc(p.name)}</button>`).join('')}</div>` : ''}
