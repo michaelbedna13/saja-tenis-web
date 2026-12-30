@@ -164,7 +164,8 @@
       const m = t && (box.isNew ? box.m : t.matches.find((x) => x.id === box.m.id));
       if (m) Object.assign(box, { t, m }); else dlg.close();
     }
-    if ((first || before !== JSON.stringify(clean(state))) && !$('lf') && !$('cf')) render();
+    const typing = $('cf') && ($('c-old').value || $('c-new').value || $('cf').contains(document.activeElement));
+    if ((first || before !== JSON.stringify(clean(state))) && !$('lf') && !typing) render();
   }
   let busy = false;
   let next;
@@ -414,6 +415,8 @@
       ${admin ? '<div class="wrap"><button class="link" data-do="deltour">Smazat turnaj</button></div>' : ''}${printSheet(t, shown)}${t.done && !DEMO ? diplomas(t) : ''}`;
   }
 
+  const inked = (fn) => Promise.all([...app.querySelectorAll('.sheet img, .diplomy img')].map((i) => i.decode().catch(() => {}))).then(fn);
+  function paper(html) { app.querySelectorAll('.sheet, .diplomy').forEach((e) => e.remove()); app.insertAdjacentHTML('beforeend', html); }
   /* Diplomy na A4: jeden za každé první místo a jeden za účast pro posledního v nejnižší kategorii. */
   function diplomas(t) {
     const [y, m, d] = t.date.split('-').map(Number);
@@ -705,12 +708,49 @@
   function login() {
     return `${top(`<h1>Správce</h1><p class="lead">Zakládá turnaje a${NB}zapisuje výsledky. Rozpis a${NB}žebříček vidí každý i${NB}bez hesla.</p>`, 'zidle')}<div class="wrap after"><form id="lf" class="login card">${DEMO ? '<p class="soft">V ukázce heslo není.</p>' : '<div class="field"><label for="l-pass">Heslo</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="72"></div>'}<p class="err" id="lerr" role="alert" hidden></p><button class="btn">Přihlásit</button></form></div>`;
   }
+  /* Správce je rozcestník z karet: Hra (kolo na řadě jde zapsat rovnou), Tisk a Nastavení. */
   function adminPage() {
-    return `${top(`<h1>Správce</h1><div class="under"><p class="lead">Výsledek zapíšeš klepnutím na zápas v${NB}rozpisu.</p><div class="row"><a class="btn" href="#novy">${ico('plus')}Nový turnaj</a>${DB || DEMO ? '<button class="link" data-do="logout">Odhlásit</button>' : ''}</div></div>`, 'zidle')}<div class="wrap">
-      <div class="two"><section class="card"><h2>Záloha</h2><p class="text">${DB ? `Data jsou v${NB}databázi. Zálohu si stáhni pro jistotu, třeba po velkém turnaji.` : `Všechno je uložené jen v${NB}tomhle prohlížeči. Po turnaji si stáhni zálohu, jde nahrát i${NB}na jiném zařízení.`}</p>
-      <div class="row">${DEMO ? '' : '<button class="btn ghost" data-do="export">' + ico('stahnout') + 'Stáhnout zálohu</button>'}<button class="btn ghost" data-do="copy">${ico('kopirovat')}Zkopírovat zálohu</button><button class="btn ghost" data-do="import">${ico('nahrat')}Nahrát zálohu</button></div></section>
-      ${DEMO ? '' : `<section class="card"><h2>Appka v${NB}mobilu</h2><p class="text">Web si dej na plochu a${NB}otevře se jako appka, i${NB}bez signálu.</p><p class="text">Na iPhonu klepni v${NB}Safari na Sdílet a${NB}Přidat na plochu. Na Androidu otevři v${NB}Chromu nabídku se třemi tečkami a${NB}vyber Přidat na plochu.</p>${DB ? `<p class="text">Na iPhonu se v${NB}appce přihlas ještě jednou.</p>` : ''}</section>`}
-      ${DB ? `<section class="card"><h2>Změnit heslo</h2><form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p></section>` : ''}</div></div>`;
+    const live = state.tournaments.filter((t) => !t.done).sort(byDate);
+    const last = state.tournaments.filter((t) => t.done).sort(byDate)[0];
+    const head = top(`<h1>Správce</h1>${DB || DEMO ? '<div class="under"><button class="link" data-do="logout">Odhlásit</button></div>' : ''}`, 'zidle');
+    if (ver === null && DB) return `${head}<div class="wrap after"><p class="soft">${offline ? 'Nejde se připojit. Turnaje se načtou samy, až bude internet.' : 'Načítám turnaje…'}</p></div>`;
+    const desk = (t) => {
+      const next = nextSlot(t);
+      const played = t.matches.filter(L.isPlayed).length;
+      const ms = next === Infinity ? [] : t.matches.filter((m) => m.slot === next).sort((a, b) => a.court - b.court);
+      const say = ms.length ? `Odehráno ${played} z${NB}${t.matches.length}. Výsledek zapíšeš klepnutím na${NB}zápas.` : !t.matches.length ? `Zatím bez zápasů. Hráče přidáš přes Upravit turnaj.` : !hasFinal(t) && L.finals(t).length ? `Základní část je odehraná. V${NB}rozpisu připrav finále, nebo turnaj ukonči.` : `Všechno je odehrané. V${NB}rozpisu turnaj ukonči.`;
+      return `<section class="card slot now live"><h3 class="big">${esc(t.name)}</h3><p class="text">${say}</p>${ms.length ? `<h4>${nowTitle(t, next)}</h4>${ms.map((m) => row(t, m, stacked(t))).join('')}` : ''}<div class="row"><a class="btn" href="#t-${t.id}">Otevřít rozpis</a><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div></section>`;
+    };
+    const pic = (k, img) => `<span class="cat-head k-${k}"><img src="img/${img}.webp" alt=""></span>`;
+    const tile = (href, k, img, h, text) => `<a class="card tile" href="${href}">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p></a>`;
+    const job = (k, img, h, text, btn) => `<section class="card tile">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p>${btn ? `<div class="row">${btn}</div>` : ''}</section>`;
+    const card = (h, inner) => `<section class="card"><h3>${h}</h3>${inner}</section>`;
+    /* Řady po třech, zbytek po dvou, ať nikde nezůstane díra. */
+    const part = (h, list, note = '') => {
+      const all = list.filter(Boolean);
+      const pairs = all.length === 1 ? 0 : (3 - (all.length % 3)) % 3 * 2;
+      return `<section class="desk-part"><div class="head"><h2>${h}</h2>${note ? `<p class="soft">${note}</p>` : ''}</div><div class="desk">${all.map((x, i) => (all.length === 1 ? x.replace('class="card', 'class="card full') : i >= all.length - pairs ? x.replace('class="card', 'class="card half-w') : x)).join('')}</div></section>`;
+    };
+    const fresh = tile('#novy', 'hrac', 'hrac', 'Nový turnaj', `Zadej hráče a${NB}kurty, zápasy se rozlosují samy.`);
+    const game = live.length
+      ? `<section class="desk-part"><div class="head"><h2>Hra</h2></div><div class="desk">${live.map((t, i) => desk(t) + (i ? '' : fresh)).join('')}</div></section>`
+      : part('Hra', [fresh, last && tile(`#t-${last.id}`, 'kreten', 'pohar-kreten', 'Poslední turnaj', `${esc(last.name)}, výsledky a${NB}pořadí.`)]);
+    const paper = [...live, last].filter((t) => t && t.matches.length).slice(0, Math.max(1, live.length));
+    const off = DEMO ? ' disabled' : '';
+    const btn = (what, t, text, i = 'tisk', dis = off) => `<button class="btn ghost" data-do="${what}" data-id="${t.id}"${dis}>${ico(i)}${text}</button>`;
+    const print = paper.length ? part('Tisk', [
+      job('hrac', 'sit', 'Rozpis', paper.length > 1 ? `Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.` : `${esc(paper[0].name)}. Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.`, paper.map((t) => btn('papersheet', t, paper.length > 1 ? esc(t.name) : 'Vytisknout rozpis')).join('')),
+      job('kreten', 'pohar-kreten', 'Diplomy', last && winnersOf(last).length ? `${esc(last.name)}. Pro vítěze a${NB}jeden za${NB}účast.` : 'Budou, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('paperdip', last, 'Vytisknout diplomy') : ''),
+      job('hraten', 'vitez', 'Obrázek do' + NB + 'chatu', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
+    ], DEMO ? 'V' + NB + 'ukázce se tisknout nedá.' : '') : '';
+    const setup = part('Nastavení', [
+      state.players.length ? tile('#hraci', 'hraten', 'hraten', 'Hráči', `${pl(state.players.length, 'hráč', 'hráči', 'hráčů')}. Přezdívku změníš v${NB}profilu.`) : '',
+      card('Záloha', `<p class="text">${DB ? `Data jsou v${NB}databázi. Zálohu si stáhni pro jistotu, třeba po velkém turnaji.` : `Všechno je uložené jen v${NB}tomhle prohlížeči. Po turnaji si stáhni zálohu, jde nahrát i${NB}na jiném zařízení.`}</p>
+      <div class="row">${DEMO ? '' : '<button class="btn ghost" data-do="export">' + ico('stahnout') + 'Stáhnout</button>'}<button class="btn ghost" data-do="copy">${ico('kopirovat')}Zkopírovat</button><button class="btn ghost" data-do="import">${ico('nahrat')}Nahrát</button></div>`),
+      DB && card('Změnit heslo', `<form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p>`),
+      !DEMO && card(`Appka v${NB}mobilu`, `<p class="text">Web si dej na plochu a${NB}otevře se jako appka, i${NB}bez signálu.</p><p class="text">Na iPhonu klepni v${NB}Safari na Sdílet a${NB}Přidat na plochu. Na Androidu otevři v${NB}Chromu nabídku se třemi tečkami a${NB}vyber Přidat na plochu.</p>${DB ? `<p class="text">Na iPhonu se v${NB}appce přihlas ještě jednou.</p>` : ''}`),
+    ]);
+    return `${head}<div class="wrap">${game}${print}${setup}</div>`;
   }
   const WHY = { heslo: 'Heslo nesedí.', pokusy: 'Moc pokusů. Zkus to za 15' + NB + 'minut.', kratke: 'Nové heslo musí mít aspoň 8' + NB + 'znaků.', prihlaseni: 'Přihlášení vypršelo, přihlas se znovu.' };
   async function submitAccess(form) {
@@ -854,7 +894,7 @@
     if (box.kind === 'import') {
       let s = null;
       try { s = clean(JSON.parse($('d-text').value)); } catch { /* chyba se ukáže níž */ }
-      if (!s) return dialogError('Tohle není záloha z tohohle webu. Vyber soubor stažený tlačítkem Stáhnout zálohu.');
+      if (!s) return dialogError('Tohle není záloha z tohohle webu. Vyber soubor stažený v kartě Záloha.');
       dlg.close();
       if (DB) delete s.demo;
       return change(() => { state = s; draft = null; }, 'Záloha nahrána');
@@ -950,6 +990,9 @@
       addEventListener('afterprint', () => root.classList.remove('na-diplom'), { once: true });
       window.print();
     },
+    /* Tisk ze stránky správce: papír se přidá na konec stránky, na obrazovce není vidět. */
+    papersheet(el) { const t = find(el.dataset.id); view.show = ''; paper(printSheet(t, t.done ? t.matches.filter(L.isPlayed) : t.matches)); inked(act.print); },
+    paperdip(el) { paper(diplomas(find(el.dataset.id))); inked(act.diplom); },
     retry() { offline = false; render(); sync(); },
     logout() {
       if (DB && dirty()) return toast('Poslední změny se ještě neuložily, zkus to za chvíli.', false);
@@ -1004,7 +1047,7 @@
     export() {
       download(new Blob([JSON.stringify(state)], { type: 'application/json' }), `tenis-zaloha-${today()}.json`);
     },
-    picture() { const t = here(); if (t) openPicture(t); },
+    picture(el) { const t = el.dataset.id ? find(el.dataset.id) : here(); if (t) openPicture(t); },
     send() { navigator.share({ files: [box.file] }).then(() => dlg.close(), (e) => { if (e.name !== 'AbortError') act.savepic(); }); },
     savepic() { download(box.file, box.file.name); },
     copy() { Promise.resolve().then(() => navigator.clipboard.writeText(JSON.stringify(state))).then(() => toast('Záloha zkopírována', false), () => toast('Kopírování prohlížeč nepovolil.', false)); },

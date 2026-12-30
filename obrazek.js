@@ -5,7 +5,7 @@ window.obrazekVysledku = async function (data) {
   const W = 1080, P = 64;
   let H = 1350;
   const INK = '#0c3b2c', GREEN = '#0f4a37', PINK = '#ffb5d3', MILK = '#fffaf5', SOFT = '#44665a';
-  const HEAD = { hrac: MILK, hraten: '#ffd3e2', kreten: '#ff8dba' };
+  const HEAD = { hrac: '#a9d8bd', hraten: '#ffd3e2', kreten: '#ff8dba' };
   const cats = tables.map((t) => t.cat).filter(Boolean);
   const pics = {};
   const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => { pics[n] = i; ok(); }; i.onerror = ok; i.src = `img/${n}.${n.startsWith('logo') ? 'svg' : 'webp'}`; });
