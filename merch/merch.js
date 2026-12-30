@@ -280,8 +280,8 @@ kam.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><
   let bylo = false;
   new MutationObserver(() => {
     const je = st.classList.contains('vybrano'); if (je === bylo) return; bylo = je;
-    if (!je || getComputedStyle(nav).position !== 'fixed') return;
-    const o = tl.getBoundingClientRect().bottom - nav.getBoundingClientRect().top + 14;
+    if (!je || innerWidth > 760) return;
+    const o = tl.getBoundingClientRect().bottom - innerHeight + 18;
     if (o > 0) scrollBy({ top: o, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }).observe(st, { attributes: true, attributeFilter: ['class'] });
 })();

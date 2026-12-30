@@ -57,7 +57,7 @@
 @media(min-width:701px){.merch .k.sam:not(.s){grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(16px,4vw,56px);grid-template-rows:1fr auto auto 1fr}.merch .k.sam:not(.s) img{grid-row:1/-1}.merch .k.sam:not(.s) h3{grid-row:2;grid-column:2;margin-top:0}.merch .k.sam:not(.s) p{grid-row:3;grid-column:2}}
 .merch .prst{display:none}@media(hover:none){.merch .mys{display:none}.merch .prst{display:inline}}
 
-@media(max-width:760px){.merch .filtr{top:0}}
+@media(max-width:760px){.merch .filtr{top:0}.drzi .merch .filtr div{margin-right:54px}}
 /* popis vedle vytaženého kusu leží na jemné růžové, aby nesplýval s oblečením za ním */
 .merch .info::before{content:"";position:absolute;z-index:-1;inset:-70px -60px;background:radial-gradient(closest-side,rgb(255 181 211/.94) 45%,rgb(255 181 211/0))}
 @media(max-width:900px){.merch .info::before{content:none}}
