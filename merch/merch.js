@@ -136,7 +136,7 @@ kam.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><
 
   // ---------- rozměry
   let W = 0, H = 0, dpr = 1, mob = false, S = 400, Y = 90, OKO = 200, ZEM = -1.3, sp = .16, G = .3, pul = 1.4, zadni = -.55;
-  let p = -3, vp = 0, cil = -3, vyb = -1, f = 0, vf = 0, bezi = 0, posl = 0, spin = 0, vspin = 0, taz = 0, videl = false, ram_ = 0, pomale = 0, strop = 2.5, zb = 0;
+  let p = -3, vp = 0, cil = -3, vyb = -1, f = 0, vf = 0, bezi = 0, posl = 0, spin = 0, vspin = 0, taz = 0, videl = false, ram_ = 0, pomale = 0, strop = 2.5, zb = 0, sv_ = null; // sv_ = swajp nahoru, který vrací kus na stojan
   function rozmery() {
     if (!st.clientWidth) return; // sekce je zrovna schovaná
     W = st.clientWidth; H = st.clientHeight; mob = W < 901; dpr = min(devicePixelRatio || 1, strop); cv.width = round(W * dpr); cv.height = round(H * dpr);
@@ -157,7 +157,7 @@ kam.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><
     let P = [X, 0, .10 * o * (mob ? .8 : 1) + zz], r = natoc(i, p, X) - (1 - o) * 0;
     if (s > .0005) {
       const nah = 12, c = meritko(k.y), w = S / c, ey = nah + .034 * c, [fx, fy] = zPX(mob ? W / 2 : W * .325, ey, w), fz = D * (1 - w);
-      const e = hla(0, 1, s), vz = hla(.12, 1, s); P = [P[0] + (fx - P[0]) * vz, P[1] + (fy - P[1]) * e + .16 * sin(PI * min(1, s)) * (1 - s * .4), P[2] + (fz - P[2]) * vz]; r = r * (1 - e) + (-atan((P[0] * 0)) - .0) * e;
+      const e = hla(0, 1, s), vz = hla(.12, 1, s); P = [P[0] + (fx - P[0]) * vz, P[1] + (fy - P[1]) * e + (mob ? .03 : .16) * sin(PI * min(1, s)) * (1 - s * .4), P[2] + (fz - P[2]) * vz]; r = r * (1 - e) + (-atan((P[0] * 0)) - .0) * e;
     }
     return { P, r, o };
   }
@@ -165,11 +165,11 @@ kam.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><
   // ---------- pohyb
   const pru = (x, v, c, w, z, h) => { const a = (c - x) * w * w - 2 * z * w * v; v += a * h; return [x + v * h, v]; };
   function krokuj(h) {
-    [p, vp] = pru(p, vp, cil, dr?.h && mob ? 26 : 11, 1, h); [f, vf] = pru(f, vf, vyb >= 0 ? 1 : 0, 8.5, 1, h);
+    [p, vp] = pru(p, vp, cil, dr?.h && mob ? 26 : 11, 1, h); const zp = sv_?.z || 0; [f, vf] = pru(f, vf, vyb >= 0 ? 1 - zp : 0, zp ? 20 : 8.5, 1, h);
     if (!taz) { if (vyb >= 0) [spin, vspin] = pru(spin, vspin, 0, 7.5, .8, h); else [spin, vspin] = pru(spin, vspin, 0, 9, 1, h); }
-    let h_ = abs(vp) + abs(cil - p) + abs(vf) + abs((vyb >= 0) - f) + abs(vspin) + abs(spin);
+    let h_ = abs(vp) + abs(cil - p) + abs(vf) + abs((vyb >= 0 ? 1 - zp : 0) - f) + abs(vspin) + abs(spin);
     K.forEach((k, i) => {
-      const my = i === vyb; [k.s, k.vs] = pru(k.s, k.vs, my ? 1 : 0, my ? 7.2 : 8.6, 1, h); [k.o, k.vo] = pru(k.o, k.vo, my ? k.co * PI : 0, my ? 7.5 : 9, .82, h);
+      const my = i === vyb; [k.s, k.vs] = pru(k.s, k.vs, my ? 1 - zp : 0, my ? (zp ? 24 : 7.2) : 8.6, 1, h); [k.o, k.vo] = pru(k.o, k.vo, my ? k.co * PI : 0, my ? 7.5 : 9, .82, h);
       const { P, r } = poza(k, i), rr = r + k.zad * 1 + k.o + (my || k.s > .02 ? spin * k.s : 0);
       if (k.px) {
         const vx = (P[0] - k.px[0]) / h, vz = (P[2] - k.px[2]) / h, vr = (rr - k.r) / h, c = cos(rr), s = sin(rr), lx = vx * c - vz * s, lz = vx * s + vz * c, om = (a, m) => max(-m, min(m, a));
@@ -249,6 +249,17 @@ kam.innerHTML = `<div class="uvod"><div class="w"><div class="t"><h1>Merch</h1><
     if (vyb >= 0) { if (abs(d.x - (mob ? W / 2 : W * .325)) < (mob ? W * .42 : S * .62)) obrat(1); else vrat(); return; }
     vyber(mob || !d.mys ? nejbliz(d.x) : round(mez(naP(d.x))));
   }
+  // swajp zespoda nahoru: vytažený kus jde pod prstem zpátky na stojan, dolů a do stran zůstává posun stránky a otáčení
+  const sviti = () => { const z = sv_?.z || 0; info.style.transition = z ? 'none' : ''; info.style.opacity = z ? max(0, 1 - z * 2.4) : ''; };
+  st.addEventListener('touchstart', e => { sv_ = vyb >= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, z: 0, v: 0, ly: e.touches[0].clientY, t: e.timeStamp } : null; sviti(); }, { passive: true });
+  st.addEventListener('touchmove', e => {
+    if (!sv_ || vyb < 0) return; const c = e.touches[0], nah = sv_.y - c.clientY, bok = abs(c.clientX - sv_.x);
+    if (!sv_.jede) { if (dr?.h || nah < 0 || bok > nah || !e.cancelable) { if (nah < 0 || bok > nah) sv_ = null; return; } e.preventDefault(); if (nah < 7) return; sv_.jede = 1; sv_.y -= 7; dr = null; st.classList.remove('tah'); }
+    else if (e.cancelable) e.preventDefault();
+    const t = e.timeStamp, dt = max(4, t - sv_.t); sv_.v = .5 * sv_.v + .5 * (sv_.ly - c.clientY) / dt; sv_.t = t; sv_.ly = c.clientY; sv_.z = min(.8, max(0, sv_.y - c.clientY) / (H * .75)); sviti(); spust();
+  }, { passive: false });
+  const konec = e => { if (!sv_) return; const q = sv_, rych = e.timeStamp - q.t > 90 ? 0 : q.v; sv_ = null; sviti(); if (!q.jede) return; if (e.type === 'touchend') { if (e.cancelable) e.preventDefault(); if (q.z > .18 || (rych > .3 && q.z > .03)) vrat(); } spust(); };
+  st.addEventListener('touchend', konec); st.addEventListener('touchcancel', konec);
   addEventListener('pointerup', pust); addEventListener('pointercancel', pust);
   st.addEventListener('pointerleave', () => { if (vyb < 0 && !dr) { cil = mez(round(cil)); spust(); } });
   st.addEventListener('keydown', e => { if (e.key === 'Escape') return vrat(); const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!s) return; e.preventDefault(); videl = true; if (vyb >= 0) vyber((vyb + s + N) % N); else { cil = mez(round(cil) + s); K[cil].el.focus({ preventScroll: true }); spust(); } });
