@@ -424,22 +424,32 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .winners img { width: 46px; height: 46px; object-fit: contain; }
 .winners b, .winners span { line-height: 1.25; }
 .winners b { font-size: 21px; overflow-wrap: anywhere; }
-.scene { position: relative; display: block; overflow: hidden; height: 270px; margin: 0 -26px 24px; border-radius: 28px 28px 0 0; background: var(--pink) 50% 0 / cover no-repeat; }
-.scene.zima { background-color: var(--deep); }
-.scene.podzim { background-color: var(--press); }
-.scene.jaro { background-image: url(img/poz-kurt.webp); }
-.scene.leto { background-image: url(img/poz-hraten.webp); }
-.fly { position: absolute; }
-.cast { position: absolute; inset: 0; display: flex; justify-content: center; }
-.cast img { flex: none; width: 236px; height: auto; align-self: flex-start; margin-top: 22px; }
-.cast.n2 img { margin-inline: -18px; }
-.cast.n3 img { width: 192px; margin: 42px -30px 0; }
-.cast .vitez { width: 208px; margin-top: 14px; }
+.reel .card { --k: var(--pink); background: var(--k); }
+.reel .zima { --k: var(--green); color: var(--milk); }
+.reel .jaro { --k: var(--grass); }
+.reel .podzim { --k: var(--deep); }
+.reel .card :is(p, .winners span) { color: inherit; opacity: .82; }
+/* obrázek dole přejde do barvy karty, název pak leží v přechodu */
+.scene { position: relative; display: block; overflow: hidden; flex: 1 0 auto; min-height: 340px; margin: 0 -26px -52px; border-radius: 28px 28px 0 0; background: 50% 100% / cover no-repeat; -webkit-mask-image: var(--fade); mask-image: var(--fade); --fade: linear-gradient(#000 58%, rgb(0 0 0 / .9) 65%, rgb(0 0 0 / .68) 72%, rgb(0 0 0 / .36) 80%, rgb(0 0 0 / .12) 88%, transparent 96%); }
+.zima .scene { background-image: url(img/karta-poz-zima.webp); }
+.jaro .scene { background-image: url(img/karta-poz-jaro.webp); }
+.leto .scene { background-image: url(img/karta-poz-leto.webp); }
+.podzim .scene { background-image: url(img/karta-poz-podzim.webp); }
+.reel h3 { position: relative; }
+.cast { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; }
+.cast img { flex: none; width: 280px; height: auto; margin-bottom: 4px; }
+.cast.n2 img { width: 262px; margin-inline: -32px; }
+.cast.n3 img { width: 216px; margin-inline: -34px; }
+.cast.n3 img:nth-child(2) { margin-bottom: 26px; }
+.cast .vitez { width: 224px; margin-bottom: -26px; }
+.cast .dvojice { width: min(390px, 104%); margin-bottom: 22px; }
 /* jediný turnaj vyplní celou řadu, na počítači i dva: obrázek je pak vedle textu */
 .few > li:only-child { width: calc(100vw - 2 * var(--edge)); }
 @media (min-width: 761px) {
   .few .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 32px; padding: 0 26px 0 0; }
-  .few .scene { grid-row: 1 / span 3; margin: 0; height: 100%; min-height: 300px; border-radius: 28px 0 0 28px; }
+  .few .scene { grid-row: 1 / span 3; margin: 0; height: 100%; min-height: 360px; border-radius: 28px 0 0 28px; --fade: linear-gradient(to right, #000 66%, rgb(0 0 0 / .9) 72%, rgb(0 0 0 / .68) 78%, rgb(0 0 0 / .36) 85%, rgb(0 0 0 / .12) 92%, transparent 98%); }
+  .few .cast { right: 12%; }
+  .few .cast img { margin-bottom: 0; }
   .few h3 { margin-top: 32px; }
   .few .winners { align-content: start; padding-bottom: 28px; }
   .reel.few { grid-auto-columns: 1fr; justify-content: stretch; }
@@ -450,7 +460,6 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 }
 @media (hover: hover) {
   .reel .card, .cast img { transition: background-color .15s, translate .35s var(--ease); }
-  .reel .card:hover { background: var(--press); }
   .reel .card:hover .cast img { translate: 0 -10px; }
 }
 .fivebox { position: relative; padding-top: 40px; }
@@ -478,8 +487,11 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
   .head .row { gap: 16px; }
   .arrows { display: none; }
   .reel { grid-auto-columns: min(80vw, 330px); gap: 14px; }
-  .scene { height: 250px; }
-  .cast.n3 img { width: 156px; margin: 52px -25px 0; }
+  .scene { min-height: 290px; margin-bottom: -44px; }
+  .cast.n2 img { width: 212px; margin-inline: -26px; }
+  .cast.n3 img { width: 172px; margin-inline: -27px; }
+  .cast .vitez { width: 190px; margin-bottom: -6px; }
+  .cast .dvojice { margin-bottom: 46px; }
   .legs { left: auto; right: 34px; width: 83px; }
   .fivebox .card { padding: 34px 26px 0; }
   .fivebox p { margin-bottom: 14px; max-width: 24ch; }

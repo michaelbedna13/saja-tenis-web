@@ -262,15 +262,12 @@
       ${done.length || t ? topFive() : ''}`;
   }
 
-  /* Karta turnaje: nahoře postavy kategorií, které se hrály, a počasí podle data, dole vítězové. */
-  const SKY = { zima: ['vlocka', 'vlocka'], jaro: [], leto: ['micek', 'micek'], podzim: ['list-1', 'list-2'] };
-  const SPOT = [[6, 12, 11], [84, 9, 9], [25, 46, 7], [70, 38, 7], [47, 8, 6], [90, 58, 10], [3, 66, 8]];
+  /* Tři typy karet: turnaj s kategoriemi, dvouhra a čtyřhra. Oblečení postav, pozadí a barvu určuje roční období. */
   function ticket(t) {
     const s = season(t.date);
-    const sky = SKY[s].length ? SPOT.slice(0, s === 'leto' ? 3 : 7).map(([l, y, w], i) => `<img class="fly" src="img/${SKY[s][i % 2]}.webp" alt="" loading="lazy" style="left:${l}%;top:${y}%;width:${w}%;rotate:${i * 47 % 90 - 45}deg">`).join('') : '';
-    const who = t.cats.length ? t.cats : ['vitez'];
+    const who = t.cats.length ? t.cats : [t.type === 'double' ? 'dvojice' : 'vitez'];
     const won = t.done ? winnersOf(t) : [];
-    return `<li><a class="card" href="#t-${t.id}"><span class="scene ${s}" aria-hidden="true">${sky}<span class="cast n${who.length}">${who.map((c) => `<img class="${c}" src="img/${c}.webp" alt="" loading="lazy">`).join('')}</span></span>
+    return `<li><a class="card ${s}" href="#t-${t.id}"><span class="scene" aria-hidden="true"><span class="cast n${who.length}">${who.map((c) => `<img class="${c}" src="img/karta-${c}-${s}.webp" alt="" loading="lazy">`).join('')}</span></span>
       <h3>${esc(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><img src="img/hlava-${c || 'hrac'}.webp" alt="" width="46" height="46" loading="lazy"><b>${wonBy(w)}</b>${c ? `<span aria-hidden="true">${CATS[c]}</span>` : ''}<span class="vh">${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
   }
   /* Řada karet do strany. Od pěti turnajů jde přepnout na seznam podle let. */
