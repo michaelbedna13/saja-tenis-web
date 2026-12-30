@@ -176,7 +176,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 /* velké nadpisy na růžové: bílé s tmavou linkou a stínem jako nálepka */
 @supports (paint-order: stroke fill) {
   .top .logo span { color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .055em; }
-  .hero:not(.cup) h1, .ti h1, .uvod h1, .champs b, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
+  .hero:not(.cup) h1, .ti h1, .uvod h1, .champs b, .cat-head h3, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
 }
 @media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
