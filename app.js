@@ -1105,6 +1105,11 @@
   }
 
   /* ---------- vykreslení ---------- */
+  /* Odkaz na něco, co tu není. Stejně vypadá 404.html pro špatnou adresu. */
+  function lost(kind) {
+    const what = kind === 't' || kind === 'upravit' ? `Tenhle turnaj tu není. Někdo ho nejspíš smazal.` : kind === 'h' ? `Tenhle hráč tu není. Někdo ho nejspíš smazal.` : `Tahle stránka neexistuje. V${NB}odkazu je asi překlep.`;
+    return `<div class="lost"><div class="wrap"><h1>To je out!</h1><p class="lead">${what}</p><a class="btn" href="#turnaje">Zpátky na turnaje</a></div><img src="img/sit.webp" alt=""></div>`;
+  }
   function render() {
     const h = decodeURIComponent(location.hash.slice(1)) || 'turnaje';
     const keep = document.activeElement && app.contains(document.activeElement) ? document.activeElement.id : '';
@@ -1121,7 +1126,8 @@
     else if (kind === 'zebricek') html = ladder();
     else if (kind === 'hraci') html = people();
     else if (kind === 'merch') html = '';
-    else html = home();
+    else if (h === 'turnaje' || (DB && ver === null)) html = home();
+    else html = lost(kind);
     app.innerHTML = html;
     app.hidden = kind === 'merch';
     $('merch-app').hidden = !app.hidden;
