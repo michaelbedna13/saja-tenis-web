@@ -1183,6 +1183,14 @@
   addEventListener('click', keep, true); /* vytížený telefon posun ohlásí až po klepnutí */
   addEventListener('pagehide', () => { keep(); try { sessionStorage.setItem(SPOTS, JSON.stringify(Object.fromEntries(Object.entries(spots).slice(-60)))); } catch { /* plné úložiště */ } });
   ['wheel', 'touchstart', 'keydown'].forEach((n) => addEventListener(n, () => { want = null; }, { passive: true }));
+  $('nahoru').addEventListener('click', () => scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }));
+  /* Trojice v patičce vykoukne, až se k ní poprvé dojede. */
+  const end = document.querySelector('.end');
+  if (!calm.matches && window.IntersectionObserver) {
+    end.classList.add('dole');
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { end.classList.remove('dole'); io.disconnect(); } }, { threshold: .6 });
+    io.observe(end);
+  }
   bar.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.hash && a.hash === location.hash) scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' }); });
 
   /* Přechod mezi stránkami. Karta turnaje se zvětší do jeho hlavičky a při návratu zase zmenší. */

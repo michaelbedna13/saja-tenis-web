@@ -103,8 +103,20 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 @media (hover: hover) { nav a:hover span, .key:hover { background-size: 100% 2px; } }
 /* na počítači je menu bílé jako nadpisy, tučnější kvůli čitelnosti na růžové */
 @media (min-width: 761px) { .top nav a, .top .key { color: #fff; font-weight: 700; font-size: 19px; } }
-.foot, .warn { background: var(--ink); color: var(--milk); }
-.foot .wrap { padding-block: 28px; font-size: 16px; }
+.warn { background: var(--ink); color: var(--milk); }
+/* patička: trojice kouká zpoza nápisu; hlavy jsou za písmeny, prsty před nimi */
+.foot { overflow: hidden; background: var(--pink); }
+.foot .wrap { padding-block: clamp(30px, 4vw, 56px) 30px; }
+.end { position: relative; container-type: inline-size; padding-top: 11.6cqi; }
+.end b { position: relative; z-index: 1; display: block; margin-inline: -.02em; font: 400 calc(100cqi / 5.92) / .92 var(--blok); text-transform: uppercase; white-space: nowrap; }
+.end .kouka { position: absolute; bottom: 10.6cqi; width: 20cqi; height: auto; transition: translate .7s cubic-bezier(.2, 1.3, .4, 1); }
+.end .prsty { position: absolute; z-index: 2; bottom: 11.8cqi; display: flex; justify-content: space-between; width: 25cqi; margin-left: -2.5cqi; transition: translate .35s var(--ease) .25s, opacity .1s .25s; }
+.end .prsty img { width: 5cqi; height: auto; }
+.end.dole .kouka { translate: 0 72%; }
+.end.dole .prsty { translate: 0 40%; opacity: 0; }
+.end .kouka:nth-of-type(2) { transition-delay: .12s; }
+.end .kouka:nth-of-type(3) { transition-delay: .24s; }
+.foot .row { flex-wrap: nowrap; justify-content: space-between; align-items: center; margin-top: clamp(18px, 2.4vw, 34px); font-size: 17px; }
 .toast :focus-visible, .now:not(.card) :focus-visible, .band-now :focus-visible, .fivebox .card :focus-visible, .over .side :focus-visible { outline-color: var(--pink); }
 .warn { padding: 12px var(--pad); text-align: center; }
 .skip { position: absolute !important; left: 16px; top: -80px; z-index: 6; }
@@ -177,7 +189,7 @@ nav a[aria-current] span, .key[aria-current] { background-size: 100% 2px; }
 /* velké nadpisy na růžové: bílé s tmavou linkou a stínem jako nálepka */
 @supports (paint-order: stroke fill) {
   .top .logo span { color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .055em; }
-  .hero:not(.cup) h1, .ti h1, .lost h1, .uvod h1, .champs b, .cat-head h3, .reel h3, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
+  .hero:not(.cup) h1, .ti h1, .lost h1, .uvod h1, .champs b, .cat-head h3, .reel h3, .end b, .top3 .first b, .merch .info h2 { color: #fff; -webkit-text-stroke: .125em var(--ink); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .04em; line-height: 1.12; filter: drop-shadow(.065em .08em 0 var(--ink)); }
 }
 @media (max-width: 760px) { .champs p { display: grid; gap: 2px; } }
 @media (max-width: 760px) {
