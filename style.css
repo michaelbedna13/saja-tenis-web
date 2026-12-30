@@ -403,8 +403,11 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .reel p, .winners span { font-size: 17px; color: var(--soft); }
 .reel h3 + p { margin-top: 10px; }
 .reel .none, .winners { margin-top: 20px; }
-.winners { display: grid; gap: 12px; }
-.winners b, .winners span { display: block; line-height: 1.3; }
+.winners { display: grid; gap: 8px; }
+.winners li { position: relative; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 0 10px; min-height: 34px; }
+.winners img { width: 32px; height: 32px; object-fit: contain; }
+.winners svg { width: 24px; height: 24px; margin: 0 4px; }
+.winners b, .winners span { line-height: 1.25; }
 .winners b { font-size: 21px; overflow-wrap: anywhere; }
 .scene { position: relative; display: block; overflow: hidden; height: 270px; margin: 0 -26px 24px; border-radius: 28px 28px 0 0; background: var(--pink) 50% 0 / cover no-repeat; }
 .scene.zima { background-color: var(--deep); }
