@@ -265,6 +265,46 @@
     return list.map((m, i) => ({ ...m, slot: from + Math.floor(i / t.courts), court: i % t.courts }));
   }
 
+  /* Fronta neodehraných zápasů: správce přesunul zápas `id` a chce ho v kole `slot`. `order` jsou id zápasů v novém pořadí.
+     Výš ve frontě má přednost. Komu se v kole nenajde volný kurt nebo v něm už hraje, jde do nejbližšího dalšího,
+     a volný kurt mezi starým a novým místem zaplní první zápas, který může. Na vzdálenější kola se nesahá, dokud to jde. */
+  function reorder(t, order, id, slot) {
+    const open = t.matches.filter((m) => !isPlayed(m) && !m.final);
+    const fixedOnes = t.matches.filter((m) => isPlayed(m));
+    const byId = new Map(open.map((m) => [m.id, m]));
+    const list = order.map((x) => byId.get(x)).filter(Boolean).concat(open.filter((m) => !order.includes(m.id)));
+    const moved = byId.get(id);
+    const from = Math.min(...open.map((m) => m.slot));
+    const cat = (m) => (t.players.find((p) => p.id === m.a[0]) || {}).cat;
+    const own = byCat(t);
+    const allowed = (m) => { const c = own ? courtsOf(t, cat(m)) : []; return c.length ? c : range(t.courts); };
+    const lo = Math.max(from, Math.min(slot, moved.slot));
+    let hi = Math.max(slot, moved.slot);
+    const slots = new Map();
+    const inSlot = (s) => { if (!slots.has(s)) slots.set(s, fixedOnes.filter((m) => m.slot === s)); return slots.get(s); };
+    const free = (m, s) => allowed(m).find((c) => !inSlot(s).some((x) => x.court === c));
+    const busy = (m, s) => inSlot(s).some((x) => x.a.concat(x.b).some((p) => m.a.includes(p) || m.b.includes(p)));
+    list.forEach((m) => {
+      let s = m === moved ? Math.max(from, slot) : m.slot <= hi ? Math.max(from, Math.min(m.slot, lo)) : m.slot;
+      while (busy(m, s) || free(m, s) === undefined) s++;
+      if (m === moved) hi = Math.max(hi, s);
+      inSlot(s).push({ ...m, slot: s, court: free(m, s) });
+    });
+    /* prázdná kola zmizí a kolo, ve kterém se nic nezměnilo, si nechá i kurty */
+    let n = from;
+    const next = [];
+    [...slots.keys()].filter((s) => s >= from).sort((a, b) => a - b).forEach((s) => {
+      const now = slots.get(s).filter((m) => !isPlayed(m));
+      if (!slots.get(s).length) return;
+      const was = open.filter((m) => m.slot === s).sort((a, b) => a.court - b.court);
+      const same = was.length === now.length && was.every((m, i) => m.id === now[i].id);
+      now.forEach((m, i) => next.push({ ...m, slot: slots.get(s).some(isPlayed) ? s : n, court: same ? was[i].court : m.court }));
+      n = Math.max(n, slots.get(s).some(isPlayed) ? s : n) + 1;
+    });
+    const done = fixedOnes.concat(next.sort((a, b) => a.slot - b.slot || a.court - b.court));
+    return done.concat(place(t, t.matches.filter((m) => m.final && !isPlayed(m)), done));
+  }
+
   /* Finále v každé kategorii: ve dvouhře a u pevných dvojic první proti druhému, ve čtyřhře se střídáním první se čtvrtým proti druhému s třetím.
      Dva hráči už spolu hráli, ti finále nepotřebují. tie: o postupu rozhodlo jen pořadí v seznamu, skóre je stejné.
      Nejsilnější kategorie jde na řadu poslední. */
@@ -375,7 +415,7 @@
     return out;
   }
 
-  const api = { byCat, suggestCourts, fixed, teams, teamKey, plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
+  const api = { byCat, suggestCourts, fixed, teams, teamKey, plan, groups, extraRound, finals, place, reorder, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tenis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

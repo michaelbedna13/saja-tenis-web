@@ -95,6 +95,8 @@
     plus: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
     pohar: '<path d="M6.500 3h11v1.500H22c0 5-2 7.500-5.500 8-.8 1.700-1.800 2.600-3 3V18H17v3H7v-3h3.500v-2.500c-1.200-.4-2.200-1.300-3-3C4 12 2 9.500 2 4.500h4.500zm0 3.500H4.300c.3 1.700 1 2.900 2.500 3.500-.2-1.100-.3-2.200-.3-3.500Zm11 0c0 1.300-.1 2.400-.3 3.500 1.500-.6 2.200-1.800 2.500-3.500z"/>',
     vpred: '<path d="M2 4.500 11 12l-9 7.500zM11.500 4.500l7 6V4.500H22v15h-3.500v-6l-7 6z"/>',
+    poradi: '<path d="M7 2 12.500 8H9v13H5V8H1.500zM17 22l-5.500-6H15V3h4v13h3.500z"/>',
+    uchyt: '<path d="M3 7h18v3H3zM3 14h18v3H3z"/>',
     fotka: '<path d="M8.500 3.500h7L17 6h3a2 2 0 0 1 2 2v10.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8c0-1.100.9-2 2-2h3zM12 8.500a4.600 4.600 0 1 0 0 9.200 4.600 4.600 0 0 0 0-9.200Zm0 2.500a2.100 2.100 0 1 1 0 4.200 2.100 2.100 0 0 1 0-4.200Z" fill-rule="evenodd"/>',
     stahnout: '<path d="M10 3h4v7h5l-7 7-7-7h5zM3 18.500h18V22H3z"/>',
     nahrat: '<path d="M10 17h4v-7h5l-7-7-7 7h5zM3 18.500h18V22H3z"/>',
@@ -215,10 +217,15 @@
     timer = setTimeout(() => { $('toast').hidden = true; }, 7000);
   }
 
+  /* Dvouslovný název se láme po slovech: „Podzimní / kurt“. Jednopísmenná předložka drží u dalšího slova. */
+  const lines = (text) => {
+    const w = text.trim().replace(/(^|\s)(\p{L})\s+/gu, '$1$2' + NB).split(/[^\S\u00a0]+/);
+    return w.length === 2 ? w.map(esc).join('<br>') : esc(text);
+  };
   /* Hlavní nadpis. Delší názvy a dlouhá slova dostanou menší stupeň, aby se nelámaly uprostřed. */
-  const title = (text) => {
+  const title = (text, two) => {
     const word = Math.max(...text.split(/\s+/).map((w) => w.length));
-    return `<h1 class="${word > 13 || text.length > 34 ? 'xs' : word > 9 || text.length > 20 ? 'sm' : ''}">${esc(text)}</h1>`;
+    return `<h1 class="${word > 13 || text.length > 34 ? 'xs' : word > 9 || text.length > 20 ? 'sm' : ''}">${two ? lines(text) : esc(text)}</h1>`;
   };
 
   /* ---------- turnaje ---------- */
@@ -255,7 +262,7 @@
       : !admin ? 'Až správce založí turnaj, uvidíš tu rozpis i' + NB + 'výsledky.'
       : done.length ? 'Zadej hráče a' + NB + 'kurty, zápasy se rozlosují samy.' : 'Zadej hráče a' + NB + 'kurty. Zápasy se rozlosují samy, ty jen zapisuješ výsledky.';
     const buttons = (t ? `<a class="btn" href="#t-${t.id}">Otevřít rozpis</a>` : '') + (admin ? `<a class="btn ${t ? 'ghost' : ''}" href="#novy">${ico('plus')}Nový turnaj</a>${t || done.length || DB || DEMO ? '' : '<button class="btn ghost" data-do="demo">Zkusit ukázku</button>'}` : '');
-    const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje')}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
+    const hero = `<div class="hero"><div class="wrap"><div>${title(t ? t.name : done.length ? 'Kdy se hraje příště?' : admin ? 'Připrav první turnaj' : 'Zatím se nehraje', !!t)}<p class="lead">${t ? about(t) + ' ' : ''}${say}</p>
       ${buttons ? `<div class="row">${buttons}</div>` : ''}${state.demo ? `<p class="demo">Ukázka s vymyšlenými jmény. ${admin ? '<button class="link" data-do="wipe">Smazat a začít načisto</button>' : '<a href="#spravce">Přepnout na správce</a>'}</p>` : ''}</div></div>${artHome(t ? t.date : today())}</div>`;
     return `${hero}${t ? upNext(t) : ''}
       ${live.length > 1 ? reel('live', 'Další rozehrané', live.slice(1)) : ''}
@@ -284,7 +291,7 @@
   function ticket(t) {
     const won = t.done ? winnersOf(t) : [];
     return `<li><a class="card ${season(t.date)}" href="#t-${t.id}">${scene(t)}
-      <h3>${esc(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><img src="img/hlava-${c || 'hrac'}.webp" alt="" width="46" height="46" loading="lazy"><b>${wonBy(w)}</b>${c ? `<span aria-hidden="true">${CATS[c]}</span>` : ''}<span class="vh">${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
+      <h3>${lines(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><img src="img/hlava-${c || 'hrac'}.webp" alt="" width="46" height="46" loading="lazy"><b>${wonBy(w)}</b>${c ? `<span aria-hidden="true">${CATS[c]}</span>` : ''}<span class="vh">${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
   }
   /* Řada karet do strany. Od pěti turnajů jde přepnout na seznam podle let. */
   function reel(id, name, list) {
@@ -415,7 +422,8 @@
       const pairs = L.fixed(t);
       const off = (pairs ? L.teams(t).filter((p) => p.active) : active).filter((p) => !p.id.split('|').some((id) => on.has(id))).map((p) => esc(teamText(p.id)));
       now = `<section class="plan slot now"><div class="wrap"><div class="head"><h2>${nowTitle(t, next)}</h2>${tools}</div>${cards(t, shown.filter((m) => m.slot === next).sort((a, b) => a.court - b.court))}${off.length && !last(next) ? `<p class="off">Volno ${pairs || off.length > 1 ? 'mají' : 'má'} ${pairs ? off.join(', ') : off.join(', ').replace(/, ([^,]*)$/, ' a' + NB + '$1')}.</p>` : ''}</div></section>`;
-      rest = part('Další kola', make(slots.filter((s) => s > next)), more);
+      const queue = admin && t.matches.filter((m) => !L.isPlayed(m) && !m.final).length > 1;
+      rest = part('Další kola', make(slots.filter((s) => s > next)), more, queue ? `<button class="link" data-do="order">${ico('poradi')}Změnit pořadí</button>` : '');
       past = part('Odehraná kola', make(slots.filter((s) => s < next).reverse()));
     }
     const cats = t.cats.length ? t.cats : [null];
@@ -898,6 +906,7 @@
   }
   function submitDialog() {
     if (box.kind === 'photo') { savePhoto(); return; }
+    if (box.kind === 'order') { saveOrder(); return; }
     if (box.kind === 'match') {
       const { t, m, isNew } = box;
       if (isNew) {
@@ -950,6 +959,126 @@
       winners: winnersOf(t).map(({ c, w }) => ({ cat: c, text: w.map((r) => teamText(r.id)).join(w[0].ids.length > 1 ? ', ' : ' a' + NB).replaceAll(' a' + NB, ' A' + NB), label: [wonAs(t, c, w), ...(final(c) ? [`Finále${NB}${score(final(c))}`] : [])] })),
       tables: cats.map((c) => ({ cat: c, label: c && CATS[c], rows: L.standings(t, c).filter((r) => r.played).slice(0, c ? 3 : 5).map((r) => ({ rank: r.rank, names: r.ids.map(name), points: anyFinal ? '' : pl(r.points, 'bod', 'body', 'bodů') })) })).filter((x) => x.rows.length),
     };
+  }
+  /* Pořadí zápasů jako fronta písniček: zápas se chytí za úchyt a přetáhne. Kola se po každém přesunu hned přepočítají,
+     do turnaje se zapíšou až tlačítkem Uložit pořadí. */
+  function openOrder(t) {
+    box = { kind: 'order', id: t.id, t: JSON.parse(JSON.stringify(t)), hit: '' };
+    dlg.innerHTML = `<form method="dialog" id="df"><h2>Pořadí zápasů</h2><p class="crop-help">Chyť zápas za úchyt a${NB}přetáhni ho, kam potřebuješ.</p><ol class="queue" id="queue"></ol><div class="end stay"><p class="err" id="derr" role="status" hidden></p><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn" id="d-save" disabled>Uložit pořadí</button></div></form>`;
+    drawQueue();
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    const list = $('queue');
+    list.onpointerdown = (e) => {
+      const li = e.target.closest('li[data-q]');
+      if (li && e.button === 0 && (e.pointerType === 'mouse' || e.target.closest('.grip'))) dragQueue(li, e);
+    };
+    list.onkeydown = (e) => {
+      const li = e.target.closest('.grip') && e.target.closest('li');
+      const up = e.key === 'ArrowUp';
+      if (!li || (!up && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      const all = [...list.querySelectorAll('li[data-q]')];
+      const by = all[all.indexOf(li) + (up ? -1 : 1)];
+      if (!by) return;
+      by[up ? 'before' : 'after'](li);
+      dropQueue(li.dataset.q, Number(by.dataset.s));
+      list.querySelector(`[data-q="${li.dataset.q}"] .grip`).focus();
+    };
+  }
+  const waiting = (t) => t.matches.filter((m) => !L.isPlayed(m) && !m.final).sort((a, b) => a.slot - b.slot || a.court - b.court);
+  function drawQueue() {
+    const { t } = box;
+    const next = nextSlot(t);
+    let last = null;
+    const side = (ids) => ids.map(nm).join(' a' + NB);
+    $('queue').innerHTML = waiting(t).map((m) => {
+      const h = m.slot !== last ? `<li class="turn" data-s="${m.slot}">${round(t, m.slot)}${m.slot === next ? ', na' + NB + 'řadě' : ''}</li>` : '';
+      last = m.slot;
+      const c = catOf(t, m.a[0]);
+      return `${h}<li data-q="${m.id}" data-s="${m.slot}"${c ? ` class="q-${c}"` : ''}><span>${side(m.a)} <i>vs</i> ${side(m.b)}<small>Kurt ${m.court + 1}${c ? ', ' + CATS[c] : ''}</small></span><button type="button" class="grip" aria-label="Přesunout zápas ${esc(m.a.map(name).join(' a '))} proti ${esc(m.b.map(name).join(' a '))}, šipkami nahoru a dolů">${ico('uchyt')}</button></li>`;
+    }).join('');
+  }
+  /* Zapíše nové pořadí do rozpracovaného rozpisu a nechá řádky dojet na místo. */
+  function dropQueue(id, slot) {
+    const list = $('queue');
+    const was = new Map([...list.querySelectorAll('li[data-q]')].map((li) => [li.dataset.q, li.getBoundingClientRect().top]));
+    const m0 = box.t.matches.find((m) => m.id === id);
+    const clash = box.t.matches.filter((m) => m.slot === slot && m.id !== id).flatMap((m) => m.a.concat(m.b)).find((p) => m0.a.includes(p) || m0.b.includes(p));
+    box.t.matches = L.reorder(box.t, [...was.keys()], id, slot);
+    const m1 = box.t.matches.find((m) => m.id === id);
+    drawQueue();
+    $('d-save').disabled = false;
+    $('derr').hidden = !(clash && m1.slot > slot);
+    $('derr').textContent = clash && m1.slot > slot ? `${name(clash)} už v tom kole hraje, zápas je proto v${NB}dalším volném.` : '';
+    if (calm.matches) return;
+    list.querySelectorAll('li[data-q]').forEach((li) => {
+      const d = (was.get(li.dataset.q) || 0) - li.getBoundingClientRect().top;
+      if (Math.abs(d) > 1) li.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: IN });
+    });
+  }
+  function dragQueue(li, e) {
+    e.preventDefault();
+    const list = $('queue');
+    const rows = [...list.children];
+    const top0 = list.getBoundingClientRect().top;
+    const at = rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top - top0, h: b.height }; });
+    const from = rows.indexOf(li);
+    const grab = e.clientY - li.getBoundingClientRect().top;
+    let y = e.clientY;
+    let to = from;
+    let raf = 0;
+    li.setPointerCapture(e.pointerId);
+    li.classList.add('held');
+    list.classList.add('moving');
+    const place = () => {
+      const top = y - grab - list.getBoundingClientRect().top;
+      const mid = top + at[from].h / 2;
+      li.style.transform = `translateY(${top - at[from].top}px)`;
+      to = from;
+      /* první řádek je nadpis kola, nad něj se nic nepřesouvá */
+      while (to > 1 && mid < at[to - 1].top + at[to - 1].h / 2) to--;
+      while (to < rows.length - 1 && mid > at[to + 1].top + at[to + 1].h / 2) to++;
+      rows.forEach((r, i) => { if (i !== from) r.style.transform = i > from && i <= to ? `translateY(${-at[from].h}px)` : i < from && i >= to ? `translateY(${at[from].h}px)` : ''; });
+    };
+    /* u kraje okna se seznam sám posouvá */
+    const roll = () => {
+      const b = dlg.getBoundingClientRect();
+      const foot = dlg.querySelector('.stay').getBoundingClientRect().top;
+      const d = y < b.top + 70 ? y - b.top - 70 : y > foot - 50 ? y - foot + 50 : 0;
+      if (d) { dlg.scrollTop += Math.max(-14, Math.min(14, d / 5)); place(); }
+      raf = requestAnimationFrame(roll);
+    };
+    roll();
+    li.onpointermove = (m) => { y = m.clientY; place(); };
+    const end = (ok) => {
+      cancelAnimationFrame(raf);
+      li.onpointermove = li.onpointerup = li.onpointercancel = null;
+      const here = li.getBoundingClientRect().top;
+      rows.forEach((r) => { r.style.transform = ''; });
+      li.classList.remove('held');
+      list.classList.remove('moving');
+      if (!ok || to === from) return;
+      rows[to][to > from ? 'after' : 'before'](li);
+      let head = li.previousElementSibling;
+      while (head && !head.classList.contains('turn')) head = head.previousElementSibling;
+      li.style.transform = `translateY(${here - li.getBoundingClientRect().top}px)`;
+      dropQueue(li.dataset.q, Number(head.dataset.s));
+    };
+    li.onpointerup = () => end(true);
+    li.onpointercancel = () => end(false);
+  }
+  function saveOrder() {
+    const { id, t: plan } = box;
+    dlg.close();
+    const t = find(id);
+    if (!t) return;
+    /* mezitím mohl někdo zapsat výsledek, takže se přepíše jen místo zápasů, které pořád čekají */
+    const spot = new Map(plan.matches.map((m) => [m.id, m]));
+    change(() => {
+      t.matches.forEach((m) => { const p = spot.get(m.id); if (p && !L.isPlayed(m)) { m.slot = p.slot; m.court = p.court; } });
+      t.matches.sort((a, b) => a.slot - b.slot || a.court - b.court);
+    }, 'Pořadí je uložené');
   }
   /* Fotka na kartu turnaje. V okně je rovnou celá karta, tažením se posune výřez. */
   function openPhoto(t) {
@@ -1152,6 +1281,7 @@
       download(new Blob([JSON.stringify(state)], { type: 'application/json' }), `tenis-zaloha-${today()}.json`);
     },
     picture(el) { const t = el.dataset.id ? find(el.dataset.id) : here(); if (t) openPicture(t); },
+    order() { const t = here(); if (t) openOrder(t); },
     photo() { const t = here(); if (t) openPhoto(t); },
     nophoto() { const t = find(box.t.id); dlg.close(); if (t) change(() => { t.photo = null; }, 'Fotka je z karty pryč'); },
     send() { navigator.share({ files: [box.file] }).then(() => dlg.close(), (e) => { if (e.name !== 'AbortError') act.savepic(); }); },

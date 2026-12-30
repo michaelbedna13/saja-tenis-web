@@ -338,3 +338,57 @@ test('kurty podle kategorií zapnuté uprostřed turnaje nepřekryjí odehrané 
   }
   assert.equal(L.suggestCourts(make(6, { cats, courts: 1 })), null);
 });
+
+test('fronta: přesun zápasu nikdy nedá hráče dvakrát do kola ani dva zápasy na kurt', () => {
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 16807) % 2147483647; return seed % n; };
+  const forms = [
+    { type: 'single', cats: [], courts: 2 }, { type: 'single', cats: ['hrac', 'kreten'], courts: 3, own: ['hrac', 'hrac', 'kreten'] },
+    { type: 'single', cats: ['hrac', 'hraten', 'kreten'], courts: 2 }, { type: 'double', cats: [], courts: 2 }, { type: 'double', pairs: true, cats: [], courts: 2 },
+  ];
+  forms.forEach((f, k) => {
+    const players = Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, active: true, cat: f.cats.length ? f.cats[i % f.cats.length] : null, mate: f.pairs ? 'p' + (i ^ 1) : null }));
+    const t = { format: f.type === 'single' ? 'robin' : 'count', perPlayer: 4, sets: 1, own: null, ...f, players, matches: [] };
+    t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m }));
+    t.matches.filter((m) => m.slot === 0 || (m.slot === 1 && m.court === 0)).forEach((m) => { m.sets = [[6, 2]]; });
+    for (let step = 0; step < 60; step++) {
+      const open = t.matches.filter((m) => !m.sets).sort((a, b) => a.slot - b.slot || a.court - b.court);
+      const ids = open.map((m) => m.id);
+      const x = rnd(ids.length);
+      const y = rnd(ids.length);
+      const slot = open[y].slot;
+      const [id] = ids.splice(x, 1);
+      ids.splice(y, 0, id);
+      const before = JSON.stringify(t.matches.filter((m) => m.sets));
+      const rounds = Math.max(...t.matches.map((m) => m.slot));
+      const out = L.reorder(t, ids, id, slot);
+      assert.equal(out.length, t.matches.length, `forma ${k}`);
+      assert.equal(new Set(out.map((m) => m.id)).size, out.length);
+      assert.equal(JSON.stringify(out.filter((m) => m.sets)), before);
+      const used = new Set();
+      const seen = new Set();
+      out.forEach((m) => {
+        assert.ok(!used.has(m.slot + '/' + m.court), `kurt dvakrát, forma ${k}`);
+        used.add(m.slot + '/' + m.court);
+        assert.ok(m.court < t.courts);
+        if (f.own && !m.sets) assert.equal(f.own[m.court], players.find((p) => p.id === m.a[0]).cat);
+        m.a.concat(m.b).forEach((p) => { assert.ok(!seen.has(m.slot + p), `hráč dvakrát, forma ${k}`); seen.add(m.slot + p); });
+      });
+      assert.ok(Math.max(...out.map((m) => m.slot)) <= rounds + 2);
+      t.matches = out;
+    }
+    const slots = [...new Set(t.matches.map((m) => m.slot))].sort((a, b) => a - b);
+    slots.forEach((s, i) => assert.equal(s, i, `prázdné kolo, forma ${k}`));
+  });
+});
+test('fronta: zápas z posledního kola se dostane na řadu a na vzdálená kola se nesáhne', () => {
+  const players = Array.from({ length: 8 }, (_, i) => ({ id: 'p' + i, active: true, cat: null, mate: null }));
+  const t = { type: 'single', format: 'robin', perPlayer: 3, courts: 2, sets: 1, cats: [], own: null, players, matches: [] };
+  t.matches = L.plan(t).map((m, i) => ({ id: 'm' + i, ...m }));
+  const open = t.matches.slice().sort((a, b) => a.slot - b.slot || a.court - b.court);
+  const ids = open.map((m) => m.id);
+  const id = ids[9];
+  const out = L.reorder(t, [id, ...ids.filter((x) => x !== id)], id, 0);
+  assert.equal(out.find((m) => m.id === id).slot, 0);
+  open.filter((m) => m.slot > open[9].slot).forEach((m) => { const n = out.find((x) => x.id === m.id); assert.deepEqual([n.slot, n.court], [m.slot, m.court]); });
+});
