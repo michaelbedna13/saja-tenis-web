@@ -113,7 +113,7 @@ window.obrazekVysledku = async function (data) {
       if (bg) { const k = Math.max(cw / bg.width, 150 / bg.height); x.drawImage(bg, l + (cw - bg.width * k) / 2, at + (150 - bg.height * k) * 0.3, bg.width * k, bg.height * k); }
       const who = pics[t.cat];
       if (who) { const w = cols === 3 ? 138 : 170; x.drawImage(who, l + cw - w - 8, at + 8, w, w * who.height / who.width); }
-      sticker(t.label.toUpperCase(), l + pad, at + 126, cols === 3 ? 31 : 40);
+      put(t.label.toUpperCase(), l + pad, at + 126, blok(cols === 3 ? 34 : 44), INK);
       x.restore();
       at += 166;
     }

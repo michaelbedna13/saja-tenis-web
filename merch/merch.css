@@ -64,3 +64,4 @@
 .merch .info::before{content:"";position:absolute;z-index:-1;inset:-70px -60px;background:radial-gradient(closest-side,rgb(255 181 211/.94) 45%,rgb(255 181 211/0))}
 @media(max-width:900px){.merch .info::before{content:none}}
 .merch .uvod h1{padding:0}.merch .vizual{margin-top:clamp(48px,6vw,80px);font-size:16px;color:var(--soft)}
+@media(min-width:701px){.merch .q img{aspect-ratio:1}}
