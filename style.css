@@ -663,6 +663,13 @@ input::placeholder { color: var(--soft); opacity: 1; }
 @media (hover: hover) { .desk .live .court:hover { background: rgb(255 250 245 / .2); } }
 @media (max-width: 760px) { .desk .live .court { padding-inline: 14px; } .desk .live .line:not(.done)::after { content: none; } .desk .live .line:not(.done) { grid-template-columns: 52px 1fr 1fr; } .desk .live .line:not(.done):has(.cat) { grid-template-columns: 52px 1fr 1fr auto; } .desk > *, .desk > .half-w, .desk > .full { grid-column: 1 / -1; } .desk .tile .cat-head { height: 160px; } .desk .tile img[src*=vitez] { height: 214px; } .desk .tile img[src*=sit] { height: 146px; } }
 
+@media (min-width: 761px) {
+  .desk .full.tile { display: grid; grid-template-columns: 2fr 3fr; column-gap: 32px; align-content: center; padding: 0 26px 0 0; overflow: hidden; }
+  .desk .full.tile .cat-head { grid-row: 1 / span 2; margin: 0; height: 200px; border-radius: 28px 0 0 28px; }
+  .desk .full.tile h3 { align-self: end; }
+}
+.save { gap: 12px 28px; margin-top: 32px; }
+
 /* hráči */
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .people a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 96px; padding: 18px 26px; background: var(--pale); border-radius: 28px; text-decoration: none; }

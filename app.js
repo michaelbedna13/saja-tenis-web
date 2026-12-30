@@ -745,12 +745,12 @@
     ], DEMO ? 'V' + NB + 'ukázce se tisknout nedá.' : '') : '';
     const setup = part('Nastavení', [
       state.players.length ? tile('#hraci', 'hraten', 'hraten', 'Hráči', `${pl(state.players.length, 'hráč', 'hráči', 'hráčů')}. Přezdívku změníš v${NB}profilu.`) : '',
-      card('Záloha', `<p class="text">${DB ? `Data jsou v${NB}databázi. Zálohu si stáhni pro jistotu, třeba po velkém turnaji.` : `Všechno je uložené jen v${NB}tomhle prohlížeči. Po turnaji si stáhni zálohu, jde nahrát i${NB}na jiném zařízení.`}</p>
-      <div class="row">${DEMO ? '' : '<button class="btn ghost" data-do="export">' + ico('stahnout') + 'Stáhnout</button>'}<button class="btn ghost" data-do="copy">${ico('kopirovat')}Zkopírovat</button><button class="btn ghost" data-do="import">${ico('nahrat')}Nahrát</button></div>`),
       DB && card('Změnit heslo', `<form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p>`),
       !DEMO && card(`Appka v${NB}mobilu`, `<p class="text">Web si dej na plochu a${NB}otevře se jako appka, i${NB}bez signálu.</p><p class="text">Na iPhonu klepni v${NB}Safari na Sdílet a${NB}Přidat na plochu. Na Androidu otevři v${NB}Chromu nabídku se třemi tečkami a${NB}vyber Přidat na plochu.</p>${DB ? `<p class="text">Na iPhonu se v${NB}appce přihlas ještě jednou.</p>` : ''}`),
     ]);
-    return `${head}<div class="wrap">${game}${print}${setup}</div>`;
+    /* Data jsou v databázi, soubor je jen pro jistotu. V ukázce není co zálohovat. */
+    const save = DEMO ? '' : `<div class="row save"><button class="link" data-do="export">Stáhnout zálohu</button><button class="link" data-do="import">Nahrát zálohu</button></div>`;
+    return `${head}<div class="wrap">${game}${print}${setup}${save}</div>`;
   }
   const WHY = { heslo: 'Heslo nesedí.', pokusy: 'Moc pokusů. Zkus to za 15' + NB + 'minut.', kratke: 'Nové heslo musí mít aspoň 8' + NB + 'znaků.', prihlaseni: 'Přihlášení vypršelo, přihlas se znovu.' };
   async function submitAccess(form) {
@@ -894,7 +894,7 @@
     if (box.kind === 'import') {
       let s = null;
       try { s = clean(JSON.parse($('d-text').value)); } catch { /* chyba se ukáže níž */ }
-      if (!s) return dialogError('Tohle není záloha z tohohle webu. Vyber soubor stažený v kartě Záloha.');
+      if (!s) return dialogError('Tohle není záloha z tohohle webu. Vyber soubor stažený přes Stáhnout zálohu.');
       dlg.close();
       if (DB) delete s.demo;
       return change(() => { state = s; draft = null; }, 'Záloha nahrána');
@@ -1050,7 +1050,6 @@
     picture(el) { const t = el.dataset.id ? find(el.dataset.id) : here(); if (t) openPicture(t); },
     send() { navigator.share({ files: [box.file] }).then(() => dlg.close(), (e) => { if (e.name !== 'AbortError') act.savepic(); }); },
     savepic() { download(box.file, box.file.name); },
-    copy() { Promise.resolve().then(() => navigator.clipboard.writeText(JSON.stringify(state))).then(() => toast('Záloha zkopírována', false), () => toast('Kopírování prohlížeč nepovolil.', false)); },
     import() { openText('import', 'Nahrát zálohu', `<p style="margin-bottom:12px">Nahradí všechno, co tu teď je.</p><input id="d-file" type="file" accept=".json,application/json" aria-label="Soubor se zálohou"><p class="soft" style="margin:12px 0 6px">Nebo vlož zkopírovaný text:</p><textarea id="d-text" rows="4" aria-label="Text zálohy"></textarea>`, 'Nahrát'); },
   };
 
