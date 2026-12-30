@@ -1,13 +1,13 @@
 /* Web se otevře i bez signálu: všechny soubory se uloží najednou a otevírají se z mobilu.
    Po každé změně souborů spusť `node test/otisk.js`. Přepíše OTISK, a podle něj si mobily stáhnou novou verzi. */
-const OTISK = '0df67471cf5d';
+const OTISK = 'f10a12837fa4';
 const SOUBORY = [
   './', 'style.css', 'lista.js', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'pohyb.js', 'vyber.js', 'app.js', 'manifest.webmanifest',
   'fonty/saja-blok.woff2', 'fonty/figtree.woff2', 'fonty/figtree-ext.woff2',
   'img/hlava-hrac.webp', 'img/hlava-hraten.webp', 'img/hlava-kreten.webp', 'img/hrac.webp',
   'img/hraten.webp', 'img/kreten-carky.webp', 'img/kreten-micek.webp', 'img/kreten-telo.webp',
   'img/kreten.webp', 'img/list-1.webp', 'img/list-2.webp', 'img/micek.webp',
-  'img/nohy.webp', 'img/poz-hrac.webp', 'img/poz-hraten.webp', 'img/poz-kreten.webp',
+  'img/nohy.webp', 'img/poz-hrac.webp', 'img/poz-kurt.webp', 'img/poz-hraten.webp', 'img/poz-kreten.webp',
   'img/sit.webp', 'img/stupne.webp', 'img/trojice.webp', 'img/uvod-carky.webp',
   'img/uvod-jaro.webp', 'img/uvod-leto.webp', 'img/uvod-micek.webp', 'img/uvod-raketa.webp',
   'img/uvod-zima.webp', 'img/vitez.webp', 'img/vlocka.webp', 'img/pohar-kreten.webp', 'img/zidle.webp',

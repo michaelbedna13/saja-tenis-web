@@ -231,7 +231,6 @@ button .pane { min-height: 264px; padding-bottom: 22px; }
 .pane > :not(.sketch) { position: relative; z-index: 1; }
 .pane .sketch { position: absolute; right: 0; top: 50px; width: min(47%, 196px); pointer-events: none; }
 .k-hrac .pane, .cat-head.k-hrac { background-color: var(--grass); background-image: url(img/poz-hrac.webp); }
-.k-hrac .pane { background-position: 50% 20px; background-repeat: no-repeat; }
 .k-hraten .pane, .cat-head.k-hraten { background-color: var(--press); background-image: url(img/poz-hraten.webp); }
 .k-kreten .pane, .cat-head.k-kreten { background-color: var(--deep); background-image: url(img/poz-kreten.webp); }
 .pane .sketch img { display: block; width: 100%; }
@@ -410,7 +409,7 @@ td i, .five i, .top3 i { display: inline-grid; place-items: center; width: 30px;
 .scene { position: relative; display: block; overflow: hidden; height: 270px; margin: 0 -26px 24px; border-radius: 28px 28px 0 0; background: var(--pink) 50% 0 / cover no-repeat; }
 .scene.zima { background-color: var(--deep); }
 .scene.podzim { background-color: var(--press); }
-.scene.jaro { background-image: url(img/poz-hrac.webp); }
+.scene.jaro { background-image: url(img/poz-kurt.webp); }
 .scene.leto { background-image: url(img/poz-hraten.webp); }
 .fly { position: absolute; }
 .cast { position: absolute; inset: 0; display: flex; justify-content: center; }

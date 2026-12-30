@@ -422,7 +422,7 @@
     const [y, m, d] = t.date.split('-').map(Number);
     const day = new Date(y, m - 1, d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/(\d+\.) /, '$1' + NB);
     const where = (c) => `${c ? ` v${NB}kategorii ${CATS[c]}` : t.type === 'double' ? ` ve${NB}čtyřhře` : ''}</strong><br>na${NB}turnaji ${esc(t.name.replace(/(^| )([ksvzouai]) /gi, '$1$2' + NB))}, ${day.replaceAll(' ', NB)}`;
-    const page = (cls, head, r, c, place, img) => `<section class="dip ${cls}"><img class="dip-bg" src="img/poz-${c || 'hrac'}.webp" alt=""><div><h2>${head}</h2><b class="dip-n">${esc(teamText(r.id))}</b><p><strong>${place}${where(c)}</p></div>
+    const page = (cls, head, r, c, place, img) => `<section class="dip ${cls}"><img class="dip-bg" src="img/poz-${c && c !== 'hrac' ? c : 'kurt'}.webp" alt=""><div><h2>${head}</h2><b class="dip-n">${esc(teamText(r.id))}</b><p><strong>${place}${where(c)}</p></div>
       <footer><img src="img/logo.svg" alt=""><strong>Dvojchyba</strong><span>Podpis</span></footer><img class="dip-k" src="img/${img}.webp" alt=""></section>`;
     const first = winnersOf(t).flatMap(({ c, w }) => w.map((r) => page('', 'Diplom za' + NB + 'vítězství', r, c, `1.${NB}místo`, c === 'kreten' ? 'pohar-kreten' : 'vitez')));
     const c = t.cats[t.cats.length - 1] || null;
