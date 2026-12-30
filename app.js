@@ -296,7 +296,7 @@
   /* Řada karet do strany. Od pěti turnajů pod ní vede odkaz na stránku se seznamem podle let. */
   function reel(id, name, list) {
     return `<section class="low"><div class="wrap"><div class="head"><h2>${name}</h2><span class="arrows"><button id="prev-${id}" data-do="slide" data-v="-1" aria-label="Předchozí turnaje">${ico('sipka')}</button><button id="next-${id}" data-do="slide" data-v="1" aria-label="Další turnaje">${ico('sipka')}</button></span></div></div>
-      <ul class="reel${list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul>${id === 'done' && list.length > 4 ? '<div class="wrap vse"><a class="link" href="#historie">Všechny turnaje</a></div>' : ''}</section>`;
+      <ul class="reel${list.length < 3 ? ' few' : ''}" data-reel="${id}">${list.map(ticket).join('')}</ul>${id === 'done' && list.length > 4 ? '<div class="wrap vse"><a class="link" href="#historie">Celá historie</a></div>' : ''}</section>`;
   }
   /* Seznam podle let: na řádku den, název a vítězové. */
   function years(list) {
@@ -312,7 +312,7 @@
   }
   function archive() {
     const all = [...state.tournaments].sort(byDate);
-    return `${top(`<h1>Všechny turnaje</h1><p class="lead">${all.length ? `${pl(all.length, 'turnaj', 'turnaje', 'turnajů')}, nejnovější nahoře. Klepnutím otevřeš rozpis i${NB}pořadí.` : 'Zatím tu žádný není.'}</p>`)}<div class="after">${years(all)}</div>`;
+    return `${top(`<h1>Historie</h1><p class="lead">${all.length ? `${pl(all.length, 'turnaj', 'turnaje', 'turnajů')}, nejnovější nahoře. Klepnutím otevřeš rozpis i${NB}pořadí.` : 'Zatím tu žádný není.'}</p>`)}<div class="after">${years(all)}</div>`;
   }
   const pos = {};
   /* Šipky zhasnou na krajích a zmizí, když se všechny karty vejdou. */
@@ -1387,10 +1387,8 @@
     const head = app.hidden ? { textContent: 'Merch' } : app.querySelector('h1');
     document.title = kind === 'turnaje' || !head ? 'Dvojchyba' : head.textContent + ' | Dvojchyba';
     app.querySelectorAll('[data-view-key]').forEach((s) => { s.value = view[s.dataset.viewKey]; });
-    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'merch' || kind === 'samolepky' ? 'merch' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
+    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'merch' || kind === 'samolepky' ? 'merch' : kind === 'spravce' || $('lf') ? 'spravce' : kind === 'historie' || (kind === 't' && find(id) && find(id).done) ? 'historie' : 'turnaje';
     document.querySelectorAll('nav a, .key').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    const at = ['turnaje', 'zebricek', 'hraci', 'merch'].indexOf(nav);
-    if (at >= 0) document.querySelector('nav').style.setProperty('--i', at);
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
     reels();
