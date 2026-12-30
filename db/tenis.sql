@@ -116,6 +116,33 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- Fotky na kartách turnajů. V datech turnaje je jen id, takže se stav nenafoukne.
+create table tenis.fotky (id text primary key check (id ~ '^[a-z0-9]{8,40}$'), data text not null, vlozeno timestamptz not null default now());
+alter table tenis.fotky enable row level security;
+revoke all on tenis.fotky from public, anon, authenticated;
+
+create function public.tenis_fotka(p_id text) returns text
+language sql stable security definer set search_path = '' as $$
+  select data from tenis.fotky where id = p_id;
+$$;
+
+-- Fotky, které už na žádné kartě nejsou, se po 90 dnech uklidí stejně jako zálohy.
+create function public.tenis_fotka_uloz(p_token text, p_id text, p_data text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not tenis.prihlasen(p_token) then return jsonb_build_object('ok', false, 'duvod', 'prihlaseni'); end if;
+  if coalesce(p_id, '') !~ '^[a-z0-9]{8,40}$' or octet_length(coalesce(p_data, '')) not between 100 and 700000
+     or p_data !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$' then
+    return jsonb_build_object('ok', false, 'duvod', 'data');
+  end if;
+  delete from tenis.fotky f where f.vlozeno < now() - interval '90 days' and not exists (
+    select 1 from tenis.stav s, jsonb_array_elements(s.data -> 'tournaments') t where t -> 'photo' ->> 'id' = f.id);
+  insert into tenis.fotky (id, data) values (p_id, p_data) on conflict (id) do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.tenis_fotka(text), public.tenis_fotka_uloz(text, text, text) from public;
+grant execute on function public.tenis_fotka(text), public.tenis_fotka_uloz(text, text, text) to anon, authenticated;
+
 revoke all on function tenis.prihlasen(text), tenis.over_heslo(text) from public, anon, authenticated;
 revoke all on function public.tenis_nacti(int), public.tenis_prihlasit(text), public.tenis_odhlasit(text),
   public.tenis_uloz(text, int, jsonb), public.tenis_zmen_heslo(text, text, text) from public;

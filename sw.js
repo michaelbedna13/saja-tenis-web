@@ -1,8 +1,8 @@
 /* Web se otevře i bez signálu: všechny soubory se uloží najednou a otevírají se z mobilu.
    Po každé změně souborů spusť `node test/otisk.js`. Přepíše OTISK, a podle něj si mobily stáhnou novou verzi. */
-const OTISK = 'c6fd2acc07a4';
+const OTISK = '5f0919f02361';
 const SOUBORY = [
-  './', 'style.css', 'lista.js', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'pohyb.js', 'vyber.js', 'app.js', 'manifest.webmanifest',
+  './', 'style.css', 'lista.js', 'config.js', 'logic.js', 'demo.js', 'obrazek.js', 'fotky.js', 'pohyb.js', 'vyber.js', 'app.js', 'manifest.webmanifest',
   'fonty/saja-blok.woff2', 'fonty/figtree.woff2', 'fonty/figtree-ext.woff2',
   'img/hlava-hrac.webp', 'img/hlava-hraten.webp', 'img/hlava-kreten.webp', 'img/hrac.webp',
   'img/hraten.webp', 'img/kreten-carky.webp', 'img/kreten-micek.webp', 'img/kreten-telo.webp',
@@ -11,11 +11,7 @@ const SOUBORY = [
   'img/sit.webp', 'img/stupne.webp', 'img/trojice.webp', 'img/uvod-carky.webp',
   'img/uvod-jaro.webp', 'img/uvod-leto.webp', 'img/uvod-micek.webp', 'img/uvod-raketa.webp',
   'img/uvod-zima.webp', 'img/vitez.webp', 'img/vlocka.webp', 'img/pohar-kreten.webp', 'img/zidle.webp',
-  'img/karta-dvojice-jaro.webp', 'img/karta-dvojice-leto.webp', 'img/karta-dvojice-podzim.webp', 'img/karta-dvojice-zima.webp', 'img/karta-hrac-jaro.webp',
-  'img/karta-hrac-leto.webp', 'img/karta-hrac-podzim.webp', 'img/karta-hrac-zima.webp', 'img/karta-hraten-jaro.webp', 'img/karta-hraten-leto.webp',
-  'img/karta-hraten-podzim.webp', 'img/karta-hraten-zima.webp', 'img/karta-kreten-jaro.webp', 'img/karta-kreten-leto.webp', 'img/karta-kreten-podzim.webp',
-  'img/karta-kreten-zima.webp', 'img/karta-poz-jaro.webp', 'img/karta-poz-leto.webp', 'img/karta-poz-podzim.webp', 'img/karta-poz-zima.webp',
-  'img/karta-vitez-jaro.webp', 'img/karta-vitez-leto.webp', 'img/karta-vitez-podzim.webp', 'img/karta-vitez-zima.webp',
+  'obdobi/zima.jpg', 'obdobi/jaro.jpg', 'obdobi/leto.jpg', 'obdobi/podzim.jpg',
   'samolepky/hrac.png', 'samolepky/hraten.png', 'samolepky/kreten.png', 'samolepky/out.png', 'samolepky/roku.png', 'samolepky/pivo.png', 'samolepky/vitez.png', 'samolepky/logo.png', 'samolepky/trojice.png',
   'img/logo.svg', 'img/logo-maly.svg', 'img/favicon.svg', 'img/favicon-32.png', 'img/favicon-96.png', 'img/logo-samolepka.svg', 'img/ikona-180.png', 'img/ikona-192.png',
 ];

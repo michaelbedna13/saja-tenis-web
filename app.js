@@ -46,7 +46,7 @@
           id: id(t.id), name: str(t.name), date: re(t.date, /^\d{4}-\d\d-\d\d$/),
           type: t.type === 'double' ? 'double' : 'single', format: t.format === 'count' ? 'count' : 'robin',
           pairs: t.type === 'double' && !!t.pairs, perPlayer: num(t.perPlayer, 1, 30), courts: num(t.courts, 1, 20), sets: num(t.sets || Math.min(3, mostSets(t.matches)), 1, 3), done: !!t.done,
-          cats: (t.cats || []).filter((c) => CATS[c]), own: ownCourts(t),
+          cats: (t.cats || []).filter((c) => CATS[c]), own: ownCourts(t), photo: t.photo ? { id: id(t.photo.id), x: num(t.photo.x, 0, 100), y: num(t.photo.y, 0, 100) } : null,
           players: t.players.map((p) => ({ id: pid(p.id), active: !!p.active, cat: CATS[p.cat] ? p.cat : null, mate: t.players.some((q) => q.id === p.mate) ? p.mate : null })),
           matches: t.matches.map((m) => ({
             id: id(m.id), slot: num(m.slot, 0, 9999), court: num(m.court, 0, 99), a: m.a.map(pid), b: m.b.map(pid),
@@ -95,6 +95,7 @@
     plus: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
     pohar: '<path d="M6.500 3h11v1.500H22c0 5-2 7.500-5.500 8-.8 1.700-1.800 2.600-3 3V18H17v3H7v-3h3.500v-2.500c-1.200-.4-2.200-1.300-3-3C4 12 2 9.500 2 4.500h4.500zm0 3.500H4.300c.3 1.700 1 2.900 2.500 3.500-.2-1.100-.3-2.200-.3-3.500Zm11 0c0 1.300-.1 2.400-.3 3.500 1.500-.6 2.200-1.800 2.500-3.500z"/>',
     vpred: '<path d="M2 4.500 11 12l-9 7.500zM11.500 4.500l7 6V4.500H22v15h-3.500v-6l-7 6z"/>',
+    fotka: '<path d="M8.500 3.500h7L17 6h3a2 2 0 0 1 2 2v10.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8c0-1.100.9-2 2-2h3zM12 8.500a4.600 4.600 0 1 0 0 9.200 4.600 4.600 0 0 0 0-9.200Zm0 2.500a2.100 2.100 0 1 1 0 4.200 2.100 2.100 0 0 1 0-4.200Z" fill-rule="evenodd"/>',
     stahnout: '<path d="M10 3h4v7h5l-7 7-7-7h5zM3 18.500h18V22H3z"/>',
     nahrat: '<path d="M10 17h4v-7h5l-7-7-7 7h5zM3 18.500h18V22H3z"/>',
     sdilet: '<path d="M12 1.500 18.500 8.500H14v7.500h-4V8.500H5.500zM3 12.500h4V19h10v-6.500h4V22.500H3z"/>',
@@ -262,12 +263,27 @@
       ${done.length || t ? topFive() : ''}`;
   }
 
-  /* Tři typy karet: turnaj s kategoriemi, dvouhra a čtyřhra. Oblečení postav, pozadí a barvu určuje roční období. */
+  /* Obrázek na kartě: fotka z turnaje, a dokud žádná není, fotka kurtu podle ročního období. Období určuje i barvu karty. */
+  function scene(t) {
+    const f = t.photo && !window.Fotky.lost(t.photo.id) ? t.photo : null;
+    const src = f ? window.Fotky.now(f.id) : `obdobi/${season(t.date)}.jpg`;
+    return `<span class="scene" aria-hidden="true"><img ${f ? `data-foto="${f.id}" data-t="${t.id}" style="object-position:${f.x}% ${f.y}%" ` : 'loading="lazy" '}${src ? `src="${src}" ` : ''}alt=""></span>`;
+  }
+  /* Fotka se stahuje, až když je její karta vidět. Když už v databázi není, zůstane na kartě fotka kurtu. */
+  const loadPhoto = DB ? (id) => rpc('fotka', { p_id: id }) : null;
+  const near = new IntersectionObserver((all) => all.forEach(({ target: i, isIntersecting }) => {
+    if (!isIntersecting) return;
+    near.unobserve(i);
+    window.Fotky.get(i.dataset.foto, loadPhoto).then((d) => {
+      if (d) { i.src = d; return; }
+      const t = find(i.dataset.t);
+      if (t && i.isConnected) i.closest('.scene').outerHTML = scene(t);
+    }, () => { /* bez připojení: zkusí se to při dalším vykreslení */ });
+  }), { rootMargin: '300px' });
+  const photos = () => { near.disconnect(); app.querySelectorAll('[data-foto]:not([src])').forEach((i) => near.observe(i)); };
   function ticket(t) {
-    const s = season(t.date);
-    const who = t.cats.length ? t.cats : [t.type === 'double' ? 'dvojice' : 'vitez'];
     const won = t.done ? winnersOf(t) : [];
-    return `<li><a class="card ${s}" href="#t-${t.id}"><span class="scene" aria-hidden="true"><span class="cast n${who.length}">${who.map((c) => `<img class="${c}" src="img/karta-${c}-${s}.webp" alt="" loading="lazy">`).join('')}</span></span>
+    return `<li><a class="card ${season(t.date)}" href="#t-${t.id}">${scene(t)}
       <h3>${esc(t.name)}</h3><p>${date(t.date)}</p>${won.length ? `<ul class="winners">${won.map(({ c, w }) => `<li><img src="img/hlava-${c || 'hrac'}.webp" alt="" width="46" height="46" loading="lazy"><b>${wonBy(w)}</b>${c ? `<span aria-hidden="true">${CATS[c]}</span>` : ''}<span class="vh">${wonAs(t, c, w)}</span></li>`).join('')}</ul>` : `<p class="none">${t.done ? 'Bez výsledků' : 'Rozehráno'}</p>`}</a></li>`;
   }
   /* Řada karet do strany. Od pěti turnajů jde přepnout na seznam podle let. */
@@ -360,6 +376,7 @@
     return match(t, m, 'line', p ? `${a}<span class="pts">${m.sets[0][0]} : ${m.sets[0][1]}</span>${b}` : `${where}${a}${b}${cat}`);
   }
 
+  const photoBtn = (t) => `<button class="link" data-do="photo">${ico('fotka')}${t.photo ? 'Změnit fotku' : 'Přidat fotku'}</button>`;
   function tournament(real) {
     /* V ukončeném turnaji se nedohrané zápasy neukazují, v datech zůstávají pro znovuotevření. */
     const t = real.done ? { ...real, matches: real.matches.filter(L.isPlayed) } : real;
@@ -404,9 +421,9 @@
     const cats = t.cats.length ? t.cats : [null];
     const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
     const head = t.done
-      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p><div class="row">${winnersOf(t).length ? `<button class="btn" data-do="picture">${ico('sdilet')}Obrázek do chatu</button>${DEMO ? '' : `<button class="link" data-do="diplom">${ico('tisk')}Vytisknout diplomy</button>`}` : ''}${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' : ''}</div></div></div><div class="kresba" aria-hidden="true"><img src="img/vitez.webp" alt=""></div></div>`
+      ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p><div class="row">${winnersOf(t).length ? `<button class="btn" data-do="picture">${ico('sdilet')}Obrázek do chatu</button>${DEMO ? '' : `<button class="link" data-do="diplom">${ico('tisk')}Vytisknout diplomy</button>`}` : ''}${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' + photoBtn(t) : ''}</div></div></div><div class="kresba" aria-hidden="true"><img src="img/vitez.webp" alt=""></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
-        ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div>` : ''}</div>`);
+        ${admin ? `<div class="row">${canFinal && next === Infinity ? '<button class="btn" data-do="final">' + ico('pohar') + 'Připravit finále</button>' : ''}<button class="${next === Infinity && !canFinal ? 'btn' : 'link'}" data-do="finish"${played ? '' : ' disabled'}>${ico('pohar')}Ukončit turnaj</button><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a>${photoBtn(t)}</div>` : ''}</div>`);
     return `${head}<div class="split${t.done ? ' over' : ''}${view.show ? ' lit' : ''}" data-view="${view.tab}">
       <div class="wrap"><div class="tabs seg">${[['rozpis', 'Rozpis'], ['poradi', 'Pořadí']].map(([k, l]) => `<button data-do="tab" data-v="${k}" aria-pressed="${view.tab === k}">${l}</button>`).join('')}</div></div>
       ${t.done ? side + now : now + rest + side + past}</div>
@@ -880,6 +897,7 @@
     dlg.showModal();
   }
   function submitDialog() {
+    if (box.kind === 'photo') { savePhoto(); return; }
     if (box.kind === 'match') {
       const { t, m, isNew } = box;
       if (isNew) {
@@ -932,6 +950,71 @@
       winners: winnersOf(t).map(({ c, w }) => ({ cat: c, text: w.map((r) => teamText(r.id)).join(w[0].ids.length > 1 ? ', ' : ' a' + NB).replaceAll(' a' + NB, ' A' + NB), label: [wonAs(t, c, w), ...(final(c) ? [`Finále${NB}${score(final(c))}`] : [])] })),
       tables: cats.map((c) => ({ cat: c, label: c && CATS[c], rows: L.standings(t, c).filter((r) => r.played).slice(0, c ? 3 : 5).map((r) => ({ rank: r.rank, names: r.ids.map(name), points: anyFinal ? '' : pl(r.points, 'bod', 'body', 'bodů') })) })).filter((x) => x.rows.length),
     };
+  }
+  /* Fotka na kartu turnaje. V okně je rovnou celá karta, tažením se posune výřez. */
+  function openPhoto(t) {
+    const f = t.photo && !window.Fotky.lost(t.photo.id) ? t.photo : null;
+    box = { kind: 'photo', t, data: null, src: f && window.Fotky.now(f.id), x: f ? f.x : 50, y: f ? f.y : 35, old: f };
+    drawPhoto();
+    dlg.showModal();
+    if (f && !box.src) { const mine = box; window.Fotky.get(f.id, loadPhoto).then((d) => { if (d && box === mine && !mine.data) { mine.src = d; drawPhoto(); } }, () => {}); }
+  }
+  function drawPhoto() {
+    const { t, src } = box;
+    const file = '<input type="file" id="d-photo" class="vh" accept="image/*">';
+    dlg.innerHTML = `<form method="dialog" id="df"><h2>Fotka na kartě</h2>${src
+      ? `<div class="crop" id="crop" tabindex="0" role="group" aria-label="Výřez fotky, posouvá se tažením nebo šipkami"><ul class="reel">${ticket({ ...t, photo: null })}</ul></div><p class="crop-help">Tažením posuneš, co z${NB}fotky bude vidět.</p><div class="row">${file}<label class="link" for="d-photo">Vybrat jinou</label>${box.old ? '<button type="button" class="link" data-do="nophoto">Odebrat fotku</button>' : ''}</div>`
+      : `<p class="crop-help">Bude na kartě mezi turnaji. Uvidí ji každý, kdo web otevře.</p>${file}<label class="drop" for="d-photo">${ico('fotka')}<b>Vybrat fotku</b></label>`}
+      <p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zrušit</button><button class="btn" id="d-save"${src ? '' : ' disabled'}>Uložit fotku</button></div></form>`;
+    if (!src) return;
+    const crop = $('crop');
+    crop.querySelector('a').inert = true;
+    const img = crop.querySelector('.scene img');
+    const show = () => { img.style.objectPosition = `${box.x}% ${box.y}%`; };
+    /* o kolik procent se výřez posune na jeden pixel prstu */
+    const nudge = (dx, dy) => {
+      const k = Math.max(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
+      const go = (v, d, over) => (over > 1 ? Math.min(100, Math.max(0, v - d / over * 100)) : v);
+      box.x = go(box.x, dx, img.naturalWidth * k - img.clientWidth);
+      box.y = go(box.y, dy, img.naturalHeight * k - img.clientHeight);
+      show();
+    };
+    img.src = src;
+    show();
+    let at = null;
+    crop.onpointerdown = (e) => { if (at) return; at = { id: e.pointerId, x: e.clientX, y: e.clientY }; crop.setPointerCapture(e.pointerId); };
+    crop.onpointermove = (e) => { if (!at || e.pointerId !== at.id) return; nudge(e.clientX - at.x, e.clientY - at.y); at.x = e.clientX; at.y = e.clientY; };
+    crop.onpointerup = crop.onpointercancel = () => { at = null; };
+    crop.onkeydown = (e) => { const d = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key]; if (d) { e.preventDefault(); nudge(...d); } };
+  }
+  async function pickPhoto(file) {
+    const mine = box;
+    try {
+      const d = await window.Fotky.shrink(file);
+      if (box !== mine || !dlg.open) return;
+      Object.assign(box, { data: d, src: d, x: 50, y: 35 });
+      drawPhoto();
+    } catch { if (box === mine && dlg.open) dialogError('Tuhle fotku se nepodařilo otevřít. Zkus jinou, nejlíp JPG.'); }
+  }
+  async function savePhoto() {
+    const mine = box;
+    const spot = { x: Math.round(mine.x), y: Math.round(mine.y) };
+    let id = mine.old && mine.old.id;
+    if (mine.data) {
+      id = 'f' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('');
+      $('d-save').disabled = true;
+      $('d-save').textContent = 'Ukládám';
+      let why = '';
+      if (DB) {
+        try { const r = await rpc('fotka_uloz', { p_token: token, p_id: id, p_data: mine.data }); if (!r.ok) why = r.duvod === 'prihlaseni' ? 'Přihlášení vypršelo. Přihlas se znovu a zkus to ještě jednou.' : 'Tuhle fotku se nepodařilo uložit. Zkus jinou.'; } catch { why = 'Fotku se nepodařilo odeslat. Zkontroluj internet a zkus to znovu.'; }
+      }
+      if (why) { if (box === mine && dlg.open) { $('d-save').disabled = false; $('d-save').textContent = 'Uložit fotku'; dialogError(why); } return; }
+      await window.Fotky.keep(id, mine.data);
+      if (box !== mine || !dlg.open) return;
+    }
+    dlg.close();
+    const t = find(mine.t.id);
+    if (t) change(() => { t.photo = { id, ...spot }; }, 'Fotka je na kartě');
   }
   async function openPicture(t) {
     const mine = box = { kind: 'picture' };
@@ -1069,6 +1152,8 @@
       download(new Blob([JSON.stringify(state)], { type: 'application/json' }), `tenis-zaloha-${today()}.json`);
     },
     picture(el) { const t = el.dataset.id ? find(el.dataset.id) : here(); if (t) openPicture(t); },
+    photo() { const t = here(); if (t) openPhoto(t); },
+    nophoto() { const t = find(box.t.id); dlg.close(); if (t) change(() => { t.photo = null; }, 'Fotka je z karty pryč'); },
     send() { navigator.share({ files: [box.file] }).then(() => dlg.close(), (e) => { if (e.name !== 'AbortError') act.savepic(); }); },
     savepic() { download(box.file, box.file.name); },
     import() { openText('import', 'Nahrát zálohu', `<p style="margin-bottom:12px">Nahradí všechno, co tu teď je.</p><input id="d-file" type="file" accept=".json,application/json" aria-label="Soubor se zálohou"><p class="soft" style="margin:12px 0 6px">Nebo vlož zkopírovaný text:</p><textarea id="d-text" rows="4" aria-label="Text zálohy"></textarea>`, 'Nahrát'); },
@@ -1164,6 +1249,7 @@
     if (keep && $(keep)) { $(keep).focus({ preventScroll: true }); if (caret !== null) try { $(keep).setSelectionRange(caret, caret); } catch { /* typ bez výběru */ } }
     summary();
     reels();
+    photos();
     window.Pohyb.dopad(app.querySelector('.fivebox'));
     move();
     settle();
@@ -1180,6 +1266,7 @@
   document.addEventListener('input', (e) => {
     const k = e.target.dataset.k;
     if (k && draft) { draft[k] = e.target.value; summary(); }
+    if (e.target.id === 'd-photo' && e.target.files[0]) pickPhoto(e.target.files[0]);
     if (e.target.id === 'd-file' && e.target.files[0]) e.target.files[0].text().then((s) => { $('d-text').value = s; });
   });
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });

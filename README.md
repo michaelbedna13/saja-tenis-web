@@ -42,6 +42,7 @@ on conflict (id) do update set heslo = excluded.heslo;
 - `app.js` obrazovky a ovládání
 - `config.js` připojení k databázi
 - `db/tenis.sql` schéma databáze
+- `fotky.js` fotky na kartách turnajů: zmenšení, uložení a načtení. `obdobi/` jsou výchozí fotky kurtu podle ročního období.
 - `demo.js` ukázková data
 - `style.css` vzhled: pudrová růžová `#ffb5d3`, lahvově zelená `#0f4a37`, tmavá zelená na písmo `#0c3b2c` a mléčná bílá `#fffaf5`. Každá sekce má jednu plnou barvu. Nadpisy Saja Blok, text Figtree.
 - `img/` vlastní kresby: hráč na úvod, vítěz, tři postavy kategorií s hlavičkami a pozadími, nohy, stupně, síť a rozhodčí. Drobné ikony jsou přímo v `app.js`.
