@@ -1,21 +1,14 @@
-/* Obrázek s výsledky do chatu: 1080 × 1350, s dlouhými jmény vyšší, nahoře vítězové, dole pořadí. Kreslí se přímo v prohlížeči. */
-window.obrazekVysledku = async function (data) {
+/* Společné pro oba obrázky: načtení kreseb a psaní na plátno. */
+window.obrazekKresby = function () {
   'use strict';
-  const { name, about, winners, tables, note } = data;
-  const W = 1080, P = 64;
-  let H = 1350;
-  const INK = '#0c3b2c', GREEN = '#0f4a37', PINK = '#ffb5d3', MILK = '#fffaf5', SOFT = '#44665a';
-  const HEAD = { hrac: '#a9d8bd', hraten: '#ffd3e2', kreten: '#ff8dba' };
-  const cats = tables.map((t) => t.cat).filter(Boolean);
   const pics = {};
   const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => { pics[n] = i; ok(); }; i.onerror = ok; i.src = `img/${n}.${n.startsWith('logo') ? 'svg' : 'webp'}`; });
-  const sample = 'ŽČŘažčř 0';
-  await Promise.all([load('vitez'), load('logo-samolepka'), ...cats.flatMap((c) => [load('poz-' + c), load(c), load('hlava-' + c)]),
-    ...['40px "Saja Blok"', '500 40px Figtree', '700 40px Figtree'].map((f) => document.fonts.load(f, sample).catch(() => {}))]);
-
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const x = cv.getContext('2d');
+  return { pics, load };
+};
+window.obrazekPismo = () => Promise.all(['40px "Saja Blok"', '500 40px Figtree', '700 40px Figtree'].map((f) => document.fonts.load(f, 'ŽČŘažčř 0').catch(() => {})));
+window.obrazekNastroje = function (x) {
+  'use strict';
+  const INK = '#0c3b2c';
   const blok = (s) => `${s}px "Saja Blok", Figtree, sans-serif`;
   const text = (s, w = 500) => `${w} ${s}px Figtree, Arial, sans-serif`;
   const wide = (s, font, gap = 0) => { x.font = font; return x.measureText(s).width + s.length * gap; };
@@ -39,6 +32,27 @@ window.obrazekVysledku = async function (data) {
   const fit = (s, max, font, from, to, lines) => {
     for (let z = from; ; z -= 2) { const l = wrap(s, max, font(z)); if (z <= to || (l.length <= lines && l.every((y) => wide(y, font(z)) <= max))) return { z, l }; }
   };
+  return { blok, text, wide, put, sticker, box, wrap, fit };
+};
+
+/* Obrázek s výsledky do chatu: 1080 × 1350, s dlouhými jmény vyšší, nahoře vítězové, dole pořadí. Kreslí se přímo v prohlížeči. */
+window.obrazekVysledku = async function (data) {
+  'use strict';
+  const { name, about, winners, tables, note } = data;
+  const W = 1080, P = 64;
+  let H = 1350;
+  const INK = '#0c3b2c', GREEN = '#0f4a37', PINK = '#ffb5d3', MILK = '#fffaf5', SOFT = '#44665a';
+  const HEAD = { hrac: '#a9d8bd', hraten: '#ffd3e2', kreten: '#ff8dba' };
+  const cats = tables.map((t) => t.cat).filter(Boolean);
+  const { pics, load } = window.obrazekKresby();
+  const sample = 'ŽČŘažčř 0';
+  await Promise.all([load('vitez'), load('logo-samolepka'), ...cats.flatMap((c) => [load('poz-' + c), load(c), load('hlava-' + c)]),
+    ...['40px "Saja Blok"', '500 40px Figtree', '700 40px Figtree'].map((f) => document.fonts.load(f, sample).catch(() => {}))]);
+
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const { blok, text, wide, put, sticker, box, wrap, fit } = window.obrazekNastroje(x);
 
   /* dole: pořadí na zelené */
   const FOOT = 92, GAP = 24;
@@ -134,5 +148,54 @@ window.obrazekVysledku = async function (data) {
   if (sign) x.drawImage(sign, P - 6, f - 38, 68, 68 * sign.height / sign.width);
   put('DVOJCHYBA', P + 74, f + 2, blok(28), MILK);
   if (note) put(note, W - P, f + 1, text(25), MILK, 'right');
+  return cv;
+};
+
+/* Pozvánka do chatu: 1080 × 1350. Název jako nálepka, kresba podle ročního období a dole na zelené kdy a kde. */
+window.obrazekPozvanky = async function (data) {
+  'use strict';
+  const { name, when, from, where, season } = data;
+  const W = 1080, H = 1350, P = 64;
+  const GREEN = '#0f4a37', PINK = '#ffb5d3', MILK = '#fffaf5';
+  const { pics, load } = window.obrazekKresby();
+  const air = season === 'zima' ? ['vlocka'] : season === 'podzim' ? ['list-1', 'list-2'] : [];
+  const body = 'uvod-' + (season === 'podzim' ? 'jaro' : season);
+  const hero = [body, 'uvod-carky', 'uvod-raketa', 'uvod-micek'];
+  await Promise.all([window.obrazekPismo(), ...[...air, ...hero, 'logo-samolepka'].map(load)]);
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const { blok, text, put, sticker, wrap, fit } = window.obrazekNastroje(x);
+  const glue = (s) => s.replace(/(^| )(\S{1,2}) /g, '$1$2\u00a0');
+
+  const day = fit(when.toUpperCase(), W - 2 * P, blok, 82, 40, 2);
+  const more = [from, where].filter(Boolean).join(', ');
+  const place = more ? fit(glue(more), W - 2 * P, (z) => text(z, 600), 44, 28, 2) : { z: 0, l: [] };
+  const band = 52 + day.l.length * day.z * 1.1 + (more ? 16 + place.l.length * place.z * 1.35 : 0) + 34 + 74 + 40;
+  const split = H - band;
+  x.fillStyle = PINK; x.fillRect(0, 0, W, H);
+
+  /* šířka nálepky počítá i s prostrkáním a linkou */
+  const big = fit(glue(name.toUpperCase()), (W - 2 * P) / 1.07, blok, 176, 52, 3);
+  const step = big.z * 1.1;
+  const under = P + big.l.length * step + 10;
+  [[4, 30, 92], [88, 26, 74], [16, 58, 66], [92, 62, 88], [6, 78, 70], [80, 88, 58], [70, 4, 60]].forEach(([l, t, w], i) => {
+    const im = air.length ? pics[air[i % air.length]] : null;
+    if (!im) return;
+    const z = season === 'podzim' ? w * 1.3 : w;
+    x.save(); x.translate(W * l / 100, under + (split - under) * t / 100); x.rotate((i * 47 % 90 - 45) * Math.PI / 180); x.drawImage(im, -z / 2, -z * im.height / im.width / 2, z, z * im.height / im.width); x.restore();
+  });
+  const h = Math.min(split - under + (season === 'zima' ? 4 : 36), 900), k = pics[body] ? pics[body].width / pics[body].height : 1;
+  hero.forEach((n) => { if (pics[n]) x.drawImage(pics[n], (W - h * k) / 2, split - h, h * k, h); });
+  x.fillStyle = GREEN; x.fillRect(0, split, W, band);
+  big.l.forEach((l, i) => sticker(l, P, P + (i + 1) * step - big.z * 0.2, big.z));
+
+  let y = split + 52;
+  day.l.forEach((l) => { y += day.z * 1.1; put(l, P, y - day.z * 0.22, blok(day.z), MILK); });
+  y += 16;
+  place.l.forEach((l) => { y += place.z * 1.35; put(l, P, y - place.z * 0.35, text(place.z, 600), MILK); });
+  const f = H - 44, sign = pics['logo-samolepka'];
+  if (sign) x.drawImage(sign, P - 6, f - 38, 68, 68 * sign.height / sign.width);
+  put('DVOJCHYBA', P + 74, f + 2, blok(28), MILK);
   return cv;
 };

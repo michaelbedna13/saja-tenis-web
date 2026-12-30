@@ -107,6 +107,7 @@
   /* Na kartě zápasu je postava živá, Kreténův míček proto leží ve vlastní vrstvě. */
   const alive = (c) => `<span class="sketch">${(c === 'kreten' ? ['kreten-telo', 'kreten-carky', 'kreten-micek'] : [c]).map((n) => `<img src="img/${n}.webp" alt="">`).join('')}</span>`;
   /* Hráč na úvodu se obléká podle data turnaje: v zimě kulich a vločky, v létě brýle, na podzim kolem létá listí. */
+  const STICKERS = [['hrac', 'Hráč s raketou'], ['hraten', 'Hratén se drbe ve vlasech'], ['kreten', 'Kretén s hlavou v raketě'], ['out', 'To je out!'], ['roku', 'Kretén roku'], ['pivo', 'Jdu jen na pivo'], ['vitez', 'Vítěz s pohárem'], ['logo', 'Obličej z loga'], ['trojice', 'Dvojchyba s celou trojicí']];
   const season = (d) => ['zima', 'jaro', 'leto', 'podzim'][Math.floor(Number(d.slice(5, 7)) % 12 / 3)];
   const AIR = [[4, 12, 7], [20, 30, 5], [34, 5, 6], [47, 24, 4.5], [88, 34, 6], [93, 8, 5], [12, 72, 5.5]];
   function artHome(d) {
@@ -431,6 +432,13 @@
     const last = all.length > 2 && r.rank > 1 ? page('dip-u', 'Diplom za' + NB + 'účast', r, c, `${r.rank}.${NB}místo z${NB}${all.length}`, 'kreten') : '';
     return `<div class="diplomy" aria-hidden="true">${first.join('')}${last}</div>`;
   }
+  /* Cedule na kurty: jeden kurt na stránku. Když kurt patří kategorii, má její barvu a postavu. */
+  function signs(t) {
+    return `<div class="diplomy" aria-hidden="true">${Array.from({ length: t.courts }, (_, i) => {
+      const c = L.byCat(t) ? t.own[i] : null;
+      return `<section class="dip ced${c ? ' ced-' + c : ''}"><img class="dip-bg" src="img/poz-${c || 'kurt'}.webp" alt=""><b class="ced-n">Kurt<br><span>${i + 1}</span></b>${c ? `<footer><strong>${CATS[c]}</strong></footer>` : '<footer><img src="img/logo.svg" alt=""><strong>Dvojchyba</strong></footer>'}<img class="dip-k" src="img/${c || 'sit'}.webp" alt=""></section>`;
+    }).join('')}</div>`;
+  }
   /* Největší písmo, se kterým se jméno vejde vedle postavy. */
   function fitName(el) {
     const g = document.createElement('canvas').getContext('2d');
@@ -709,6 +717,16 @@
     return `${top(`<h1>Správce</h1><p class="lead">Zakládá turnaje a${NB}zapisuje výsledky. Rozpis a${NB}žebříček vidí každý i${NB}bez hesla.</p>`, 'zidle')}<div class="wrap after"><form id="lf" class="login card">${DEMO ? '<p class="soft">V ukázce heslo není.</p>' : '<div class="field"><label for="l-pass">Heslo</label><input id="l-pass" type="password" autocomplete="current-password" maxlength="72"></div>'}<p class="err" id="lerr" role="alert" hidden></p><button class="btn">Přihlásit</button></form></div>`;
   }
   /* Správce je rozcestník z karet: Hra (kolo na řadě jde zapsat rovnou), Tisk a Nastavení. */
+  /* Samolepky do chatu. Na mobilu se dají uložit všechny najednou přes sdílení, na počítači jako ZIP. */
+  let packs = null;
+  const canPack = () => { try { return matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }); } catch { return false; } };
+  function stickers() {
+    const share = !DEMO && canPack();
+    if (share && !packs) packs = Promise.all(STICKERS.map(([n]) => fetch(`samolepky/${n}.png`).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => new File([b], `dvojchyba-${n}.png`, { type: 'image/png' })))).catch(() => { packs = null; return null; });
+    const btn = DEMO ? '' : share ? `<button class="btn" data-do="pack">${ico('sdilet')}Uložit všechny</button>` : `<a class="btn" href="samolepky/dvojchyba-samolepky.zip" download>${ico('stahnout')}Stáhnout všechny</a>`;
+    return `${top(`<h1>Samolepky</h1><p class="lead">Ulož si je do${NB}fotek. Ve${NB}WhatsAppu pak otevři samolepky, dej Vytvořit a${NB}vyber obrázek.</p>${btn ? `<div class="row">${btn}</div>` : ''}`)}<div class="wrap after"><ul class="nalepky">${STICKERS.map(([n, t]) => `<li><img src="samolepky/${n}.png" width="512" height="512" alt="${t}"></li>`).join('')}</ul><p class="soft">Jednu samolepku uložíš tak, že na${NB}ní podržíš prst, na${NB}počítači pravým tlačítkem.</p></div>`;
+  }
+
   function adminPage() {
     const live = state.tournaments.filter((t) => !t.done).sort(byDate);
     const last = state.tournaments.filter((t) => t.done).sort(byDate)[0];
@@ -721,7 +739,7 @@
       const say = ms.length ? `Odehráno ${played} z${NB}${t.matches.length}. Výsledek zapíšeš klepnutím na${NB}zápas.` : !t.matches.length ? `Zatím bez zápasů. Hráče přidáš přes Upravit turnaj.` : !hasFinal(t) && L.finals(t).length ? `Základní část je odehraná. V${NB}rozpisu připrav finále, nebo turnaj ukonči.` : `Všechno je odehrané. V${NB}rozpisu turnaj ukonči.`;
       return `<section class="card slot now live"><h3 class="big">${esc(t.name)}</h3><p class="text">${say}</p>${ms.length ? `<h4>${nowTitle(t, next)}</h4>${ms.map((m) => row(t, m, stacked(t))).join('')}` : ''}<div class="row"><a class="btn" href="#t-${t.id}">Otevřít rozpis</a><a class="link" href="#upravit-${t.id}">${ico('upravit')}Upravit turnaj</a></div></section>`;
     };
-    const pic = (k, img) => `<span class="cat-head k-${k}"><img src="img/${img}.webp" alt=""></span>`;
+    const pic = (k, img) => `<span class="cat-head k-${k}">${img[0] === '<' ? img : `<img src="img/${img}.webp" alt="">`}</span>`;
     const tile = (href, k, img, h, text) => `<a class="card tile" href="${href}">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p></a>`;
     const job = (k, img, h, text, btn) => `<section class="card tile">${pic(k, img)}<h3>${h}</h3><p class="text">${text}</p>${btn ? `<div class="row">${btn}</div>` : ''}</section>`;
     const card = (h, inner) => `<section class="card"><h3>${h}</h3>${inner}</section>`;
@@ -740,9 +758,14 @@
     const btn = (what, t, text, i = 'tisk', dis = off) => `<button class="btn ghost" data-do="${what}" data-id="${t.id}"${dis}>${ico(i)}${text}</button>`;
     const print = paper.length ? part('Tisk', [
       job('hrac', 'sit', 'Rozpis', paper.length > 1 ? `Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.` : `${esc(paper[0].name)}. Na${NB}A4 na${NB}šířku, s${NB}okénky na${NB}výsledky.`, paper.map((t) => btn('papersheet', t, paper.length > 1 ? esc(t.name) : 'Vytisknout rozpis')).join('')),
+      job('hraten', '<b class="nap">Kurt'+NB+'1</b>', 'Cedule na' + NB + 'kurty', `Velké číslo na${NB}plot, pro každý kurt jedna A4.`, paper.map((t) => btn('papersigns', t, paper.length > 1 ? esc(t.name) : 'Vytisknout cedule')).join('')),
       job('kreten', 'pohar-kreten', 'Diplomy', last && winnersOf(last).length ? `${esc(last.name)}. Pro vítěze a${NB}jeden za${NB}účast.` : 'Budou, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('paperdip', last, 'Vytisknout diplomy') : ''),
-      job('hraten', 'vitez', 'Obrázek do' + NB + 'chatu', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
     ], DEMO ? 'V' + NB + 'ukázce se tisknout nedá.' : '') : '';
+    const chat = part('Do' + NB + 'chatu', [
+      job('hrac', 'hrac', 'Pozvánka', `Obrázek s${NB}názvem, datem a${NB}místem. Turnaj k${NB}tomu ještě nemusí být založený.`, `<button class="btn ghost" data-do="invite">${ico('sdilet')}Vytvořit pozvánku</button>`),
+      job('hraten', 'vitez', 'Výsledky', last && winnersOf(last).length ? `${esc(last.name)}. Vítězové a${NB}pořadí na${NB}jednom obrázku.` : 'Bude, až ukončíš první turnaj.', last && winnersOf(last).length ? btn('picture', last, 'Otevřít obrázek', 'sdilet', '') : ''),
+      job('kreten', '<img src="samolepky/out.png" alt="">', 'Samolepky', `Devět kreseb do${NB}WhatsAppu. Najde je každý i${NB}dole v${NB}merchi.`, `<a class="btn ghost" href="#samolepky">Otevřít samolepky</a>`),
+    ]);
     const setup = part('Nastavení', [
       state.players.length ? tile('#hraci', 'hraten', 'hraten', 'Hráči', `${pl(state.players.length, 'hráč', 'hráči', 'hráčů')}. Přezdívku změníš v${NB}profilu.`) : '',
       DB && card('Změnit heslo', `<form id="cf" class="login"><div class="field"><label for="c-old">Současné heslo</label><input id="c-old" type="password" autocomplete="current-password" maxlength="72"></div><div class="field"><label for="c-new">Nové heslo, aspoň 8${NB}znaků</label><input id="c-new" type="password" autocomplete="new-password" maxlength="72"></div><p class="err" id="lerr" role="alert" hidden></p><button class="btn ghost">Změnit heslo</button></form><p class="note">Ostatní přihlášená zařízení se odhlásí.</p>`),
@@ -750,7 +773,7 @@
     ]);
     /* Data jsou v databázi, soubor je jen pro jistotu. V ukázce není co zálohovat. */
     const save = DEMO ? '' : `<div class="row save"><button class="link" data-do="export">Stáhnout zálohu</button><button class="link" data-do="import">Nahrát zálohu</button></div>`;
-    return `${head}<div class="wrap">${game}${print}${setup}${save}</div>`;
+    return `${head}<div class="wrap">${game}${print}${chat}${setup}${save}</div>`;
   }
   const WHY = { heslo: 'Heslo nesedí.', pokusy: 'Moc pokusů. Zkus to za 15' + NB + 'minut.', kratke: 'Nové heslo musí mít aspoň 8' + NB + 'znaků.', prihlaseni: 'Přihlášení vypršelo, přihlas se znovu.' };
   async function submitAccess(form) {
@@ -861,6 +884,7 @@
     dlg.showModal();
   }
   function submitDialog() {
+    if (box.kind === 'invite') return;
     if (box.kind === 'match') {
       const { t, m, isNew } = box;
       if (isNew) {
@@ -914,6 +938,38 @@
       tables: cats.map((c) => ({ cat: c, label: c && CATS[c], rows: L.standings(t, c).filter((r) => r.played).slice(0, c ? 3 : 5).map((r) => ({ rank: r.rank, names: r.ids.map(name), points: anyFinal ? '' : pl(r.points, 'bod', 'body', 'bodů') })) })).filter((x) => x.rows.length),
     };
   }
+  /* Pozvánka: obrázek se překreslí po každé změně. Místo si prohlížeč pamatuje. */
+  const PLACE = 'saja-tenis-misto';
+  function openInvite() {
+    const t = state.tournaments.filter((q) => !q.done && !q.matches.some(L.isPlayed)).sort(byDate)[0];
+    const sat = new Date(); sat.setDate(sat.getDate() + (6 - sat.getDay() || 7));
+    const iso = `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}-${String(sat.getDate()).padStart(2, '0')}`;
+    let place = ''; try { place = localStorage.getItem(PLACE) || ''; } catch { /* bez úložiště */ }
+    const mine = box = { kind: 'invite', turn: 0 };
+    const f = (id, l, v, type = 'text', extra = '') => `<div class="field"><label for="i-${id}">${l}</label><input id="i-${id}" type="${type}" value="${esc(v)}" ${extra}></div>`;
+    dlg.innerHTML = `<form method="dialog" id="df"><h2 tabindex="-1" autofocus style="margin-bottom:18px">Pozvánka</h2><div class="inv">${f('name', 'Název', t ? t.name : '', 'text', 'maxlength="60" placeholder="Tenisový turnaj" autocomplete="off"')}${f('date', 'Datum', t && t.date >= today() ? t.date : iso, 'date')}${f('time', 'Od kolika', '10:00', 'time')}${f('where', 'Kde', place, 'text', 'maxlength="80" autocomplete="off"')}</div><div class="shot"><p role="status">Kreslím obrázek</p></div>${DEMO ? `<p class="note">${matchMedia('(pointer: coarse)').matches ? 'Podrž obrázek prstem' : 'Klikni na obrázek pravým tlačítkem'} a${NB}ulož si ho.</p>` : ''}<p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zavřít</button></div></form>`;
+    dlg.showModal();
+    const val = (id) => $('i-' + id).value.trim();
+    mine.draw = async () => {
+      const turn = ++mine.turn;
+      const name = val('name') || 'Tenisový turnaj';
+      const day = val('date') || iso;
+      const d = new Date(...day.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+      const when = `Hrajeme ${['v neděli', 'v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu'][d.getDay()]} ${d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long' }).replace(/ /g, NB)}`.replace(/ (ve?) /, ` $1${NB}`);
+      try { localStorage.setItem(PLACE, val('where')); } catch { /* bez úložiště */ }
+      try {
+        const cv = await window.obrazekPozvanky({ name, when, from: val('time') && `Od${NB}${val('time').replace(/^0/, '')}`, where: val('where'), season: season(day) });
+        const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+        if (box !== mine || !dlg.open || turn !== mine.turn) return;
+        mine.file = new File([blob], 'pozvanka.png', { type: 'image/png' });
+        dlg.querySelector('.shot').innerHTML = `<img src="${cv.toDataURL('image/png')}" alt="Pozvánka: ${esc(name)}, ${esc(when)}">`;
+        if (DEMO || dlg.querySelector('.end .btn:not(.ghost)')) return;
+        const can = !!(navigator.canShare && navigator.canShare({ files: [mine.file] }));
+        dlg.querySelector('.end').insertAdjacentHTML('beforeend', can ? `<button type="button" class="btn" data-do="send">${ico('sdilet')}Poslat</button>` : `<button type="button" class="btn" data-do="savepic">${ico('stahnout')}Stáhnout</button>`);
+      } catch { if (box === mine && dlg.open) dialogError('Obrázek se nepodařilo nakreslit. Zkus to znovu.'); }
+    };
+    mine.draw();
+  }
   async function openPicture(t) {
     const mine = box = { kind: 'picture' };
     dlg.innerHTML = `<form method="dialog" id="df"><h2 style="margin-bottom:18px">Obrázek do chatu</h2><div class="shot"><p role="status">Kreslím obrázek</p></div><p class="err" id="derr" role="alert" hidden></p><div class="end"><button type="button" class="btn ghost" data-do="close">Zavřít</button></div></form>`;
@@ -941,7 +997,7 @@
 
   /* ---------- akce ---------- */
   /* Tohle smí každý, ostatní akce jen správce. */
-  const OPEN = ['all', 'slide', 'picture', 'send', 'savepic', 'tab', 'sort', 'print', 'diplom', 'close', 'retry'];
+  const OPEN = ['all', 'slide', 'picture', 'pack', 'send', 'savepic', 'tab', 'sort', 'print', 'diplom', 'close', 'retry'];
   const here = () => find((location.hash.match(/^#t-(.+)$/) || [])[1]);
   const act = {
     undo() { if (!undo) return; state = JSON.parse(undo); undo = null; draft = null; persist(); $('toast').hidden = true; render(); },
@@ -992,6 +1048,9 @@
     },
     /* Tisk ze stránky správce: papír se přidá na konec stránky, na obrazovce není vidět. */
     papersheet(el) { const t = find(el.dataset.id); view.show = ''; paper(printSheet(t, t.done ? t.matches.filter(L.isPlayed) : t.matches)); inked(act.print); },
+    papersigns(el) { paper(signs(find(el.dataset.id))); inked(act.diplom); },
+    invite() { openInvite(); },
+    async pack() { const files = packs && await packs; if (!files) return toast('Samolepky se nepodařilo načíst. Zkus to znovu.', false); navigator.share({ files }).catch(() => {}); },
     paperdip(el) { paper(diplomas(find(el.dataset.id))); inked(act.diplom); },
     retry() { offline = false; render(); sync(); },
     logout() {
@@ -1125,6 +1184,7 @@
     else if (kind === 'h' && state.players.some((p) => p.id === id)) html = person(state.players.find((p) => p.id === id));
     else if (kind === 'zebricek') html = ladder();
     else if (kind === 'hraci') html = people();
+    else if (kind === 'samolepky') html = stickers();
     else if (kind === 'merch') html = '';
     else if (h === 'turnaje' || (DB && ver === null)) html = home();
     else html = lost(kind);
@@ -1135,7 +1195,7 @@
     const head = app.hidden ? { textContent: 'Merch' } : app.querySelector('h1');
     document.title = kind === 'turnaje' || !head ? 'Dvojchyba' : head.textContent + ' | Dvojchyba';
     app.querySelectorAll('[data-view-key]').forEach((s) => { s.value = view[s.dataset.viewKey]; });
-    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'merch' ? 'merch' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
+    const nav = kind === 'zebricek' ? 'zebricek' : kind === 'hraci' || kind === 'h' ? 'hraci' : kind === 'merch' || kind === 'samolepky' ? 'merch' : kind === 'spravce' || $('lf') ? 'spravce' : 'turnaje';
     document.querySelectorAll('nav a, .key').forEach((a) => { if (a.hash === '#' + nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const at = ['turnaje', 'zebricek', 'hraci', 'merch'].indexOf(nav);
     if (at >= 0) document.querySelector('nav').style.setProperty('--i', at);
@@ -1158,6 +1218,7 @@
   document.addEventListener('input', (e) => {
     const k = e.target.dataset.k;
     if (k && draft) { draft[k] = e.target.value; summary(); }
+    if (box && box.kind === 'invite' && dlg.contains(e.target)) { clearTimeout(box.wait); box.wait = setTimeout(box.draw, 250); }
     if (e.target.id === 'd-file' && e.target.files[0]) e.target.files[0].text().then((s) => { $('d-text').value = s; });
   });
   document.addEventListener('change', (e) => { const k = e.target.dataset.viewKey; if (k) { view[k] = e.target.value; render(); } });
