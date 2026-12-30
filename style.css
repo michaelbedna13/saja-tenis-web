@@ -51,6 +51,9 @@ button, a, summary, select, input { touch-action: manipulation; }
 [hidden] { display: none !important; }
 main { outline: 0; flex: 1; padding-bottom: var(--part); background: var(--milk); }
 main:has(> .hero), main:has(> .lost) { padding-bottom: 0; }
+/* Když stránka končí růžovým pořadím, naváže rovnou na růžovou patičku. */
+@media (max-width: 760px) { main:has(> .split[data-view=poradi]) { padding-bottom: 0; } .split[data-view=poradi] + .wrap { display: none; } }
+@media (min-width: 761px) { main:has(> .split > .side:last-child):not(:has(> .split + .wrap)) { padding-bottom: 0; } }
 main[hidden] { display: none; }
 .wrap { width: 100%; max-width: calc(clamp(1320px, 82vw, 1720px) + 2 * var(--pad)); margin-inline: auto; padding-inline: var(--pad); }
 .soft { color: var(--soft); }
