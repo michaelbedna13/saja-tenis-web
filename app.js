@@ -343,7 +343,7 @@
       const o = L.isPlayed(m) ? L.outcome(m) : 0;
       const side = (ids, k, win) => `<span class="${sideCls(ids, win)}"><span class="who">${ids.map(nm).join(' ')}</span>${pts(m, k)}</span>`;
       const c = catOf(t, m.a[0]);
-      return match(t, m, `hot${t.type === 'double' ? ' four' : ''}${c ? ' k-' + c : ''}`, `<span class="pane" style="--n:${Math.max(4, ...[...m.a, ...m.b].flatMap((id) => name(id).split(/\s+/).map((w) => w.length)))}">${c && !L.isPlayed(m) ? alive(c) : ''}<span class="where"><b>Kurt ${m.court + 1}</b>${catTag(c)}</span>${side(m.a, 0, o > 0)}${side(m.b, 1, o < 0)}${!isAdmin() || L.isPlayed(m) ? '' : '<span class="ask">Zapsat výsledek</span>'}</span>`);
+      return match(t, m, `hot${t.type === 'double' ? ' four' : ''}${c ? ' k-' + c : ''}`, `<span class="pane" style="--n:${Math.max(4, ...[...m.a, ...m.b].flatMap((id) => name(id).split(/\s+/).map((w) => w.length)))}">${c && !L.isPlayed(m) ? alive(c) : ''}<span class="where"><b>Kurt ${m.court + 1}</b>${catTag(c)}</span>${side(m.a, 0, o > 0)}${L.isPlayed(m) ? '' : '<span class="vs">vs</span>'}${side(m.b, 1, o < 0)}${!isAdmin() || L.isPlayed(m) ? '' : '<span class="ask">Zapsat výsledek</span>'}</span>`);
     }).join('')}</div>`;
   }
   /* Krátká jména se vejdou vedle sebe, dlouhá, dvojice a víc setů jdou pod sebe. */
