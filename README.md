@@ -3,7 +3,7 @@
 Web na pořádání tenisových turnajů: rozlosování na kurty, výsledky, pořadí, celkový žebříček a historie.
 
 - 2 až 20 hráčů, dvouhra nebo čtyřhra, buď s pevnými dvojicemi, nebo se střídáním parťáků
-- bez kategorií, nebo 2 (Hráč, Kretén) či 3 (Hráč, Hratén, Kretén); každá hraje mezi sebou, kurty jsou společné
+- bez kategorií, nebo 2 (Hráč, Kretén) či 3 (Hráč, Hratén, Kretén); každá hraje mezi sebou, kurty jsou společné, nebo má každá kategorie svoje
 - každý s každým, nebo stejný počet zápasů na hráče
 - hraje se na gemy (jeden výsledek, třeba 6:4), nebo na 2 až 3 sety
 - finále po základní části: první dva z každé kategorie (ve čtyřhře se střídáním první čtyři) hrají o vítěze

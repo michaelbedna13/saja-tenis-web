@@ -290,3 +290,51 @@ test('pevné dvojice: jednostranný zápis parťáka se nepočítá', () => {
   t.players[0].mate = 'p2';
   assert.deepEqual(L.teams({ ...t, matches: [] }).map((x) => x.id), ['p2|p3', 'p4|p5']);
 });
+
+test('kurty podle kategorií: každá hraje jen na svých, i po změně, v přidaném kole a ve finále', () => {
+  const cats = ['hrac', 'hraten', 'kreten'];
+  for (const [type, pairsOn] of [['single', false], ['double', false], ['double', true]]) for (const sizes of [[5, 4, 5], [8, 4, 8], [4, 6, 10]]) for (const format of ['robin', 'count']) for (const courts of [3, 4, 6]) {
+    const cat = sizes.flatMap((n, i) => Array(n).fill(cats[i])).filter((c, i, all) => !pairsOn || all.slice(0, i + 1).filter((x) => x === c).length <= Math.floor(all.filter((x) => x === c).length / 2) * 2);
+    const t = make(cat.length, { cats, type, format, courts, pairs: pairsOn });
+    t.players.forEach((p, i) => { p.cat = cat[i]; });
+    if (pairsOn) t.players.forEach((p, i) => { p.mate = t.players[i % 2 ? i - 1 : i + 1].id; });
+    t.own = L.suggestCourts(t);
+    assert.equal(t.own.length, courts);
+    cats.forEach((c) => assert.ok(t.own.includes(c)));
+    const of = (id) => t.players.find((p) => p.id === id).cat;
+    const check = (ms) => { valid(ms, courts); ms.forEach((m) => m.a.concat(m.b).forEach((id) => assert.equal(of(id), t.own[m.court]))); };
+    t.matches = L.plan(t);
+    check(t.matches);
+    cats.forEach((c) => {
+      const mine = t.matches.filter((m) => of(m.a[0]) === c);
+      assert.equal(Math.min(...mine.map((m) => m.slot)), 0, 'každá začíná hned');
+      if (format === 'robin' && type === 'single') { const n = sizes[cats.indexOf(c)]; assert.equal(mine.length, n * (n - 1) / 2); }
+    });
+    check(t.matches.concat(L.extraRound(t)));
+    t.matches.filter((m) => m.slot < 2).forEach((m, i) => { m.sets = [[6, i % 5]]; });
+    const done = t.matches.filter(L.isPlayed);
+    t.matches = L.plan(t);
+    done.forEach((m) => assert.ok(t.matches.includes(m)));
+    check(t.matches);
+    t.matches.forEach((m, i) => { m.sets = m.sets || [[6, i % 5]]; });
+    const f = L.finals(t);
+    check(t.matches.concat(f));
+    assert.ok(f.every((m) => m.slot === f[0].slot));
+  }
+});
+
+test('kurty podle kategorií zapnuté uprostřed turnaje nepřekryjí odehrané zápasy', () => {
+  const cats = ['hrac', 'kreten'];
+  for (let i = 0; i < 20; i++) {
+    const t = make(10, { cats, courts: 3 });
+    t.players.forEach((p, k) => { p.cat = cats[k % 2]; });
+    t.matches = L.plan(t);
+    t.matches.slice().sort(() => Math.random() - 0.5).slice(0, 7).forEach((m) => { m.sets = [[6, 2]]; });
+    t.own = ['kreten', 'hrac', 'hrac'];
+    const ms = L.plan(t);
+    valid(ms, 3);
+    assert.equal(new Set(pairs(ms)).size, 20);
+    ms.filter((m) => !L.isPlayed(m)).forEach((m) => assert.equal(t.own[m.court], t.players.find((p) => p.id === m.a[0]).cat));
+  }
+  assert.equal(L.suggestCourts(make(6, { cats, courts: 1 })), null);
+});

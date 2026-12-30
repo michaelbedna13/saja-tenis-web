@@ -47,11 +47,33 @@
     return a;
   };
 
-  /* Stav rozpisu, ze kterého se losuje dál: kdo kolikrát hrál, s kým a proti komu. */
-  function context(ids, matches) {
+  /* Kurty podle kategorií: t.own říká u každého kurtu, která kategorie na něm hraje. Bez toho jsou kurty společné. */
+  const byCat = (t) => Array.isArray(t.own) && t.cats && t.cats.length > 0;
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+  const courtsOf = (t, cat) => range(t.courts).filter((i) => !byCat(t) || t.own[i] === cat);
+  /* Návrh: každá kategorie jeden kurt, další dostane ta, které by to s nimi trvalo nejdéle. Kurty jedné kategorie jsou vedle sebe. */
+  function suggestCourts(t) {
+    if (t.courts < t.cats.length) return null;
+    const size = sideSize(t) * (fixed(t) ? 0.5 : 1);
+    const need = t.cats.map((cat) => {
+      const n = (fixed(t) ? teams(t) : t.players).filter((p) => p.active && p.cat === cat).length;
+      const all = t.format === 'robin' && size === 1 ? n * (n - 1) / 2 : Math.ceil(n * t.perPlayer / (size * 2));
+      return { cat, all, max: Math.floor(n / (size * 2)), k: 1 };
+    });
+    for (let i = t.cats.length; i < t.courts; i++) {
+      const long = (q) => (q.k < q.max ? 1000 : 0) + q.all / q.k;
+      need.reduce((a, b) => (long(b) > long(a) ? b : a)).k++;
+    }
+    return need.flatMap((q) => Array(q.k).fill(q.cat));
+  }
+
+  /* Stav rozpisu, ze kterého se losuje dál: kdo kolikrát hrál, s kým a proti komu. Z others se berou jen obsazené kurty. */
+  function context(ids, matches, others = []) {
     const c = { count: {}, last: {}, opp: {}, mate: {}, busy: {}, courts: {}, lastSlot: -1 };
     ids.forEach((id) => { c.count[id] = 0; c.last[id] = -1; });
     matches.forEach((m) => note(c, m));
+    if (!matches.length) others.forEach((m) => { c.lastSlot = Math.max(c.lastSlot, m.slot); });
+    others.forEach((m) => { c.courts[m.slot] = (c.courts[m.slot] || []).concat(m.court); });
     return c;
   }
 
@@ -70,9 +92,7 @@
 
   function freeCourts(c, slot, courts) {
     const used = c.courts[slot] || [];
-    const free = [];
-    for (let i = 0; i < courts; i++) if (!used.includes(i)) free.push(i);
-    return free;
+    return courts.filter((i) => !used.includes(i));
   }
 
   function splitCost(c, group, size) {
@@ -134,11 +154,11 @@
   }
 
   /* Každý odehraje stejný počet zápasů. */
-  function planCount(sets, played, courts, size, target) {
+  function planCount(sets, played, others, courts, size, target) {
     const all = sets.flat();
     let best = null;
     for (let run = 0; run < 60; run++) {
-      const c = context(all, played);
+      const c = context(all, played, others);
       const out = [];
       const needy = (ids) => ids.filter((id) => c.count[id] < target).length;
       const want = (ids) => {
@@ -172,14 +192,14 @@
   }
 
   /* Každý s každým v rámci skupiny. */
-  function planRobin(sets, played, courts) {
+  function planRobin(sets, played, others, courts) {
     const all = sets.flat();
     const met = context(all, played).opp;
     const pairs = sets.flatMap((ids) => missingPairs(ids, met));
     const runs = pairs.length > 100 ? 45 : 120;
     let best = null;
     for (let run = 0; run < runs; run++) {
-      const c = context(all, played);
+      const c = context(all, played, others);
       const out = [];
       const left = {};
       pairs.forEach((p) => { left[p.a] = (left[p.a] || 0) + 1; left[p.b] = (left[p.b] || 0) + 1; });
@@ -221,20 +241,28 @@
     const sets = groups(t).filter((ids) => ids.length >= size * 2);
     const played = t.matches.filter((m) => isPlayed(m) && !m.final);
     if (!sets.length) return played;
-    const next = t.format === 'robin' && size === 1
-      ? planRobin(sets, played, t.courts)
-      : planCount(sets, played, t.courts, size, t.perPlayer);
+    const draw = (list, mine, others, courts) => (t.format === 'robin' && size === 1
+      ? planRobin(list, mine, others, courts)
+      : planCount(list, mine, others, courts, size, t.perPlayer));
+    /* S vlastními kurty se každá kategorie losuje zvlášť a na ostatní nečeká. */
+    const next = !byCat(t) ? draw(sets, played, [], range(t.courts)) : t.cats.flatMap((cat, i) => {
+      const ids = groups(t)[i];
+      const mine = played.filter((m) => m.a.concat(m.b).some((id) => ids.includes(id)));
+      return ids.length < size * 2 ? [] : draw([ids], mine, played.filter((m) => !mine.includes(m)), courtsOf(t, cat));
+    });
     /* Finále platí, jen když se základní část nezměnila. */
     const on = new Set(sets.flat());
     const fin = next.length ? [] : t.matches.filter((m) => m.final && (isPlayed(m) || m.a.concat(m.b).every((id) => on.has(id))));
     const done = played.concat(fin.filter(isPlayed));
-    return done.concat(next, place(fin.filter((m) => !isPlayed(m)), done, t.courts));
+    return done.concat(next, place(t, fin.filter((m) => !isPlayed(m)), done));
   }
 
-  /* Finále se hrají po základní části, co kurt, to jedno. */
-  function place(list, before, courts) {
+  /* Finále se hrají po základní části, co kurt, to jedno. Kategorie s vlastním kurtem ho má na něm. */
+  function place(t, list, before) {
     const from = before.reduce((n, m) => Math.max(n, m.slot + 1), 0);
-    return list.map((m, i) => ({ ...m, slot: from + Math.floor(i / courts), court: i % courts }));
+    const cat = (m) => (t.players.find((p) => p.id === m.a[0]) || {}).cat;
+    if (byCat(t) && list.every((m) => courtsOf(t, cat(m)).length)) return list.map((m) => ({ ...m, slot: from, court: courtsOf(t, cat(m))[0] }));
+    return list.map((m, i) => ({ ...m, slot: from + Math.floor(i / t.courts), court: i % t.courts }));
   }
 
   /* Finále v každé kategorii: ve dvouhře a u pevných dvojic první proti druhému, ve čtyřhře se střídáním první se čtvrtým proti druhému s třetím.
@@ -256,7 +284,7 @@
         tie: next && next.rank === top[need - 1].rank ? on.filter((r) => r.rank === next.rank).map((r) => r.id) : null,
       };
     }).filter(Boolean);
-    return place(list, group, t.courts);
+    return place(t, list, group);
   }
 
   /* Jedno kolo navíc na konec rozpisu. */
@@ -264,7 +292,9 @@
     if (fixed(t)) return expand(extraRound(collapse(t)));
     const sets = groups(t);
     const c = context(sets.flat(), t.matches);
-    return buildSlot(c, sets, c.lastSlot + 1, t.courts, sideSize(t), () => Infinity);
+    const slot = c.lastSlot + 1;
+    if (byCat(t)) return sets.flatMap((ids, i) => buildSlot(c, [ids], slot, courtsOf(t, t.cats[i]), sideSize(t), () => Infinity));
+    return buildSlot(c, sets, slot, range(t.courts), sideSize(t), () => Infinity);
   }
 
   /* 1 vyhrála strana A, -1 strana B, 0 remíza */
@@ -345,7 +375,7 @@
     return out;
   }
 
-  const api = { fixed, teams, teamKey, plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
+  const api = { byCat, suggestCourts, fixed, teams, teamKey, plan, groups, extraRound, finals, place, standings, tally, outcome, isPlayed, sideSize, rate, pairKey, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tenis = api;
 })(typeof window !== 'undefined' ? window : globalThis);
