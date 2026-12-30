@@ -210,11 +210,11 @@
     if (msg) toast(msg);
   }
   let timer;
-  function toast(msg, canUndo = true) {
+  function toast(msg, canUndo = true, stay = 7000) {
     $('toast').innerHTML = `<span>${esc(msg)}</span>${canUndo ? '<button class="link" data-do="undo">Vrátit</button>' : ''}`;
     $('toast').hidden = false;
     clearTimeout(timer);
-    timer = setTimeout(() => { $('toast').hidden = true; }, 7000);
+    timer = setTimeout(() => { $('toast').hidden = true; }, stay);
   }
 
   /* Dvouslovný název se láme po slovech: „Podzimní / kurt“. Jednopísmenná předložka drží u dalšího slova. */
@@ -429,7 +429,7 @@
       past = part('Odehraná kola', make(slots.filter((s) => s < next).reverse()));
     }
     const cats = t.cats.length ? t.cats : [null];
-    const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, čísla v${NB}tabulce jsou ze základní části.` : ''}</p></div></section>`;
+    const side = `<section class="side"><div class="wrap"><div class="head"><h2>Pořadí</h2></div><div class="tables c${cats.length}">${cats.map((c) => `<div class="card">${c ? `<div class="cat-head k-${c}"><h3>${CATS[c]}</h3>${sketch(c)}</div>` : ''}${standTable(t, c)}</div>`).join('')}</div><p class="note">Výhra 2${NB}body, remíza 1. Při shodě ${t.sets > 1 ? `rozhodují sety a${NB}potom gemy` : 'rozhoduje rozdíl gemů'}.${fin ? ` O${NB}prvním místě rozhoduje finále, jeho výsledek se do${NB}bodů a${NB}gemů nepočítá.` : ''}</p></div></section>`;
     const head = t.done
       ? `<div class="hero cup"><div class="wrap"><div>${title(t.name)}<div class="champs">${winnersOf(t).map(({ c, w }) => `<p><b>${wonBy(w)}</b><span>${wonAs(t, c, w)}</span></p>`).join('') || '<p>Bez výsledků</p>'}</div><p class="lead">${about(t, ', ' + zap(played))}</p><div class="row">${winnersOf(t).length ? `<button class="btn" data-do="picture">${ico('sdilet')}Obrázek do chatu</button>${DEMO ? '' : `<button class="link" data-do="diplom">${ico('tisk')}Vytisknout diplomy</button>`}` : ''}${admin ? '<button class="link" data-do="reopen">Znovu otevřít turnaj</button>' + photoBtn(t) : ''}</div></div></div><div class="kresba" aria-hidden="true"><img src="img/vitez.webp" alt=""></div></div>`
       : top(`${title(t.name)}<div class="under"><p class="lead">${about(t, ` na${NB}${t.courts}${NB}${t.courts > 1 ? 'kurtech' : 'kurtu'}`)} Odehráno ${played} z${NB}${total}${NB}zápasů.</p>
@@ -440,7 +440,16 @@
       ${admin ? '<div class="wrap"><button class="link" data-do="deltour">Smazat turnaj</button></div>' : ''}${printSheet(t, shown)}${t.done && !DEMO ? diplomas(t) : ''}`;
   }
 
-  const inked = (fn) => Promise.all([...app.querySelectorAll('.sheet img, .diplomy img')].map((i) => i.decode().catch(() => {}))).then(fn);
+  const inked = (fn) => Promise.race([new Promise((ok) => setTimeout(ok, 1500)), Promise.all([...app.querySelectorAll('.sheet img, .diplomy img')].map((i) => i.decode().catch(() => {})))]).then(fn);
+  /* iPhone tisk jen ohlásí a stránku si vezme až potom, proto se po něm nic neuklízí. Kdyby se neotevřel, poradí toast cestu přes Sdílet: vytiskne se totéž. */
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function press(diplom) {
+    const root = document.documentElement;
+    root.classList.toggle('na-diplom', diplom);
+    if (!IOS && diplom) addEventListener('afterprint', () => root.classList.remove('na-diplom'), { once: true });
+    window.print();
+    if (IOS) toast(navigator.standalone ? 'Neotevřel se tisk? Otevři web v' + NB + 'Safari a' + NB + 'zkus to tam.' : 'Neotevřel se tisk? Ťukni na ikonu vedle adresy, dej Sdílet a' + NB + 'potom Vytisknout.', false, 14000);
+  }
   function paper(html) { app.querySelectorAll('.sheet, .diplomy').forEach((e) => e.remove()); app.insertAdjacentHTML('beforeend', html); }
   /* Diplomy na A4: jeden za každé první místo a jeden za účast pro posledního v nejnižší kategorii. */
   function diplomas(t) {
@@ -519,8 +528,15 @@
     const plan = {};
     t.matches.filter((m) => !m.final).forEach((m) => (L.fixed(t) ? [L.teamKey(t, m.a), L.teamKey(t, m.b)] : m.a.concat(m.b)).forEach((i) => { plan[i] = (plan[i] || 0) + 1; }));
     const rows = L.standings(t, c).filter((r) => plan[r.id] || r.active);
-    return `<table><thead><tr><th></th><th class="name"><span class="vh">Jméno</span></th><th>Zápasy</th>${t.sets > 1 ? '<th>Sety</th>' : ''}<th>Gemy</th><th>Body</th></tr></thead><tbody>${rows.map((r) => {
-      return `<tr data-r="${r.id}" class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}</i>` : ''}</td><td class="name">${r.ids.map((id) => `<a href="#h-${id}">${nm(id)}</a>`).join(' a' + NB)}${r.active ? '' : ` <span class="soft">(${r.ids.length > 1 ? 'už nehrají' : 'odešel'})</span>`}</td><td>${r.played}/${plan[r.id] || 0}</td>${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
+    // když mají všichni odehráno stejně a všechno, sloupec by jen bral místo jménům
+    const full = rows.every((r) => r.played && r.played === plan[r.id] && r.played === rows[0].played);
+    // odehrané finále přeskočí body, tak ať je u jmen vidět proč
+    const last = (r) => {
+      const m = t.matches.find((x) => x.final && L.isPlayed(x) && L.outcome(x) && x.a.concat(x.b).includes(r.ids[0]));
+      return m ? `<small>${(L.outcome(m) > 0) === m.a.includes(r.ids[0]) ? 'výhra' : 'prohra'} ve${NB}finále</small>` : '';
+    };
+    return `<table><thead><tr><th></th><th class="name"><span class="vh">Jméno</span></th>${full ? '' : '<th>Zápasy</th>'}${t.sets > 1 ? '<th>Sety</th>' : ''}<th>Gemy</th><th>Body</th></tr></thead><tbody>${rows.map((r) => {
+      return `<tr data-r="${r.id}" class="${r.rank === 1 && r.played ? 'first' : ''}"><td>${r.played ? `<i>${r.rank}</i>` : ''}</td><td class="name">${r.ids.map((id) => `<a href="#h-${id}">${nm(id)}</a>`).join(' a' + NB)}${r.active ? '' : ` <span class="soft">(${r.ids.length > 1 ? 'už nehrají' : 'odešel'})</span>`}${last(r)}</td>${full ? '' : `<td>${r.played}/${plan[r.id] || 0}</td>`}${t.sets > 1 ? `<td>${signed(r.setsFor - r.setsAgainst)}</td>` : ''}<td>${signed(r.gamesFor - r.gamesAgainst)}</td><td class="big">${r.points}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
 
@@ -1227,13 +1243,10 @@
     },
     reopen() { const t = here(); change(() => { t.done = false; }, 'Turnaj je znovu otevřený'); },
     deltour() { const t = here(); change(() => { state.tournaments = state.tournaments.filter((x) => x !== t); }); go('turnaje'); toast('Turnaj smazán'); },
-    print() { document.documentElement.classList.remove('na-diplom'); window.print(); },
+    print() { press(false); },
     diplom() {
-      const root = document.documentElement;
       app.querySelectorAll('.dip-n').forEach(fitName);
-      root.classList.add('na-diplom');
-      addEventListener('afterprint', () => root.classList.remove('na-diplom'), { once: true });
-      window.print();
+      press(true);
     },
     /* Tisk ze stránky správce: papír se přidá na konec stránky, na obrazovce není vidět. */
     papersheet(el) { const t = find(el.dataset.id); view.show = ''; paper(printSheet(t, t.done ? t.matches.filter(L.isPlayed) : t.matches)); inked(act.print); },
@@ -1469,6 +1482,7 @@
     t.ready.catch(() => {});
   }
   window.addEventListener('hashchange', () => {
+    document.documentElement.classList.remove('na-diplom');
     if (dlg.open) dlg.close();
     if (!/^#(novy|upravit)/.test(location.hash)) draft = null;
     if (!/^#(novy|upravit|spravce)/.test(location.hash)) back = '';
